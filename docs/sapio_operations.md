@@ -33,10 +33,10 @@ Each environment checks bodies against one schema version, set in its
 configuration. The body's `request.schema_version` isn't used to choose
 it; a schema error's `meta` shows the version used.
 
-| Version | Adds                                                                                                                          |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 1       | labware, receptacles and samples, and the work order                                                                          |
-| 2       | three optional sample fields: `volume`, `concentration` and `genome_size` (see "Volume, concentration and genome size" below) |
+| Version | Adds                                                                                                                                                                                            |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | labware, receptacles and samples, and the work order                                                                                                                                            |
+| 2 (WIP) | three optional sample fields: `volume`, `concentration` and `genome_size` (see "Volume, concentration and genome size" below); a work in progress (`2.wip.json`) until Integration Hub agree it |
 
 An environment on version 1 rejects a body with the version 2 fields: a
 422 with "is a disallowed additional property" at the field's pointer.
@@ -467,9 +467,10 @@ pool's samples are received as separate samples. Nor a sample manifest, a
 supplier, retention instructions, stock resource records or requests.
 Reception doesn't accession the samples.
 
-**Volume, concentration and genome size.** Schema version 2 adds three
-optional sample fields: `volume` in µl and `concentration` in ng/µl, each
-a number of at least 0, and `genome_size`, a whole number of at least 0.
+**Volume, concentration and genome size.** Schema version 2, a work in
+progress (`2.wip.json`) until it is agreed, adds three optional sample
+fields: `volume` in µl and `concentration` in ng/µl, each a number of at
+least 0, and `genome_size`, a whole number of at least 0.
 They are the sample manifest's VOLUME (ul), CONC. (ng/ul) and GENOME SIZE
 columns.
 
