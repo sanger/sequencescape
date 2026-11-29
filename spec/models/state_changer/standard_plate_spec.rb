@@ -77,6 +77,7 @@ RSpec.describe StateChanger::StandardPlate do
 
     context 'when the plate is failed in the middle of the pipeline' do
       include_context 'a limber target plate with submissions'
+
       let(:target_state) { 'failed' }
 
       it 'does allow failure of the requests', :aggregate_failures do
@@ -87,6 +88,7 @@ RSpec.describe StateChanger::StandardPlate do
 
     context 'when the customer accepts responsibility' do
       include_context 'a limber target plate with submissions'
+
       let(:target_state) { 'failed' }
       let(:customer_accepts_responsibility) { true }
 
@@ -100,6 +102,7 @@ RSpec.describe StateChanger::StandardPlate do
 
     context 'when a specific well is failed' do
       include_context 'a limber target plate with submissions'
+
       let(:target_state) { 'failed' }
       let(:contents) { ['A1'] } # This is the well that will be failed
 
