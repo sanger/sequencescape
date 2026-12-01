@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RAILS_ENV: test
-      BUNDLE_WITHOUT: "cucumber deployment profile development"
+      BUNDLE_WITHOUT: "deployment profile development"
     services:
       mysql:
         # Use the Mysql docker image https://hub.docker.com/_/mysql
@@ -73,7 +73,7 @@ jobs:
       - name: Setup stable Chrome
         uses: sanger/.github/.github/actions/tests/setup-chrome@master
         with:
-          chrome-version: 128
+          chrome-version: 156
           install-chromedriver: true
           install-dependencies: true
 
