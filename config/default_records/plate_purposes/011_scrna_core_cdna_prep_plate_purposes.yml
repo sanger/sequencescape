@@ -42,3 +42,14 @@ LRC GEM-X 5p CITE SUP XP:
   input_plate: false
   stock_plate: false
   cherrypickable_target: false # Not destination in cherrypicking.
+# The 'LRC GEM-X 5p GE PCR 2XP' and 'LRC GEM-X 5p CITE Lib PCR-XP' purposes
+# are included here so they are available for Ultima LTP conversion
+# submissions.
+LRC GEM-X 5p GE PCR 2XP:
+  input_plate: false
+  stock_plate: false
+  cherrypickable_target: false
+LRC GEM-X 5p CITE Lib PCR-XP:
+  input_plate: false
+  stock_plate: false
+  cherrypickable_target: false
