@@ -363,10 +363,8 @@ large request gives one error.
   `sanger_sample_id`, `supplier_sample_name` and `study_uuid` in each. It
   becomes one sample.
 - A sample in one receptacle more than once has tags in all but one.
-- The values the sample's records would reject: `sanger_sample_id`, which
-  becomes the sample's name, has only letters, digits, `_` and `-`; the
-  supplier sample name has only ASCII characters and isn't blank;
-  `donor_id` has no characters of more than 3 bytes, such as emoji.
+- The supplier sample name the sample gets isn't blank (only spaces), as a
+  manifest makes no sample for a row without one.
 
 **Fields a sample manifest also has**, checked as the manifest's
 specialised field checks them (`SequencescapeExcel::SpecialisedField`,
@@ -400,6 +398,17 @@ where the manifest reads some such wells as another well.
   manifest compares them (`Uniqueness`). Different tag records can have
   the same oligos.
 - Samples without tags in one receptacle are a pool, not a clash.
+
+**The sample models' rules** are checked when reception creates the
+samples, after the checks above pass, so they are written only once, in
+the models. For example, `sanger_sample_id`, which becomes the sample's
+name, has only letters, digits, `_` and `-`; the supplier sample name has
+only ASCII characters; `donor_id` has no characters of more than 3 bytes,
+such as emoji. Each sample a model rejects is reported at the field the
+problem comes from, worded by the model, such as `sanger_sample_id can only
+contain letters, numbers, _ or -`, and what reception created is undone. A
+request with problems of both kinds is reported in two rounds: first the
+checks, then the models' rules.
 
 ### What reception creates
 
