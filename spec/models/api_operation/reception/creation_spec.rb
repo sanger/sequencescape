@@ -10,6 +10,8 @@ RSpec.describe ApiOperation::Reception::Creation do
   end
   let(:created) { Barcode.find_by!(barcode: 'SAPIO-1').asset }
   let(:study) { create(:study) }
+  # What creation returns: the problems of the samples their models reject
+  let(:errors) { creation.call }
 
   before do
     create(:input_plate_purpose, name: 'Library Stock Plate')
@@ -18,7 +20,7 @@ RSpec.describe ApiOperation::Reception::Creation do
     allow(SampleManifestExcel.configuration)
       .to receive(:tag_group).and_return('Magic Tag Group')
     allow(Accession).to receive(:accession_sample)
-    creation.call
+    errors
   end
 
   # A payload sample, with the optional fields given
@@ -227,6 +229,106 @@ RSpec.describe ApiOperation::Reception::Creation do
           control: true, control_type: 'pcr positive',
           sample_metadata: have_attributes(supplier_name: 'CONTROL_1')
         )
+      end
+    end
+  end
+
+  describe 'samples their models reject' do
+    # The pointer of the sample in the receptacle at the index
+    def sample_pointer(index)
+      "/labware/0/receptacles/#{index}/samples/0"
+    end
+
+    context 'with valid samples' do
+      let(:labware) { [tube('SAPIO-1', sample)] }
+
+      it 'returns no problems' do
+        expect(errors).to be_empty
+      end
+    end
+
+    context 'with a Sanger sample ID that is not a valid name' do
+      let(:labware) { [tube('SAPIO-1', sample(sanger_sample_id: 'SAMPLE 1'))] }
+
+      it 'returns the problem, at the Sanger sample ID, worded by Sample' do
+        name_format = I18n.t('samples.name_format')
+        expect(errors).to eq(
+          [{ pointer: "#{sample_pointer(0)}/sanger_sample_id",
+             detail: "sanger_sample_id #{name_format}" }]
+        )
+      end
+
+      it 'creates no sample' do
+        expect(Sample.count).to eq(0)
+      end
+
+      it 'puts nothing in the labware' do
+        expect(Aliquot.count).to eq(0)
+      end
+    end
+
+    context 'with a supplier sample name that is not ASCII' do
+      let(:labware) do
+        [tube('SAPIO-1', sample(supplier_sample_name: 'Échantillon'))]
+      end
+
+      it 'returns the problem, at the supplier sample name' do
+        expect(errors).to eq(
+          [{ pointer: "#{sample_pointer(0)}/supplier_sample_name",
+             detail: 'supplier_sample_name only allows ASCII' }]
+        )
+      end
+    end
+
+    context 'with a Bioscan supplier name that is not ASCII' do
+      let(:labware) do
+        [tube('SAPIO-1', sample(bioscan_supplier_name: 'Naïve'))]
+      end
+
+      it 'returns the problem, at the Bioscan supplier name the sample gets' do
+        expect(errors.pluck(:pointer))
+          .to eq(["#{sample_pointer(0)}/bioscan_supplier_name"])
+      end
+    end
+
+    context 'with an emoji in the donor ID' do
+      let(:labware) { [tube('SAPIO-1', sample(donor_id: 'Donor 🙂'))] }
+
+      it 'returns the problem, at the donor ID, with the characters' do
+        expect(errors).to eq(
+          [{ pointer: "#{sample_pointer(0)}/donor_id",
+             detail: 'donor_id contains supplementary characters ' \
+                     '(eg. emoji), remove or replace them: 🙂' }]
+        )
+      end
+    end
+
+    context 'with a valid sample between two that are not' do
+      let(:labware) do
+        [plate('SAPIO-1', sample(sanger_sample_id: 'SAMPLE 1'),
+               sample(sanger_sample_id: 'SAMPLE-2'),
+               sample(donor_id: '🙂'))]
+      end
+
+      it 'returns the problems of both' do
+        expect(errors.pluck(:pointer)).to eq(
+          ["#{sample_pointer(0)}/sanger_sample_id",
+           "#{sample_pointer(2)}/donor_id"]
+        )
+      end
+
+      it 'still creates the valid one, which the coordinator undoes' do
+        expect(Sample.pluck(:sanger_sample_id)).to eq(['SAMPLE-2'])
+      end
+    end
+
+    context 'with a rejected sample in two receptacles' do
+      let(:replicate) { sample(sanger_sample_id: 'SAMPLE 1') }
+      let(:labware) { [plate('SAPIO-1', replicate, replicate)] }
+
+      it 'returns its problem once, at its first entry' do
+        expect(errors.pluck(:pointer))
+          .to eq(["#{sample_pointer(0)}/sanger_sample_id"])
       end
     end
   end

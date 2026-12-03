@@ -80,8 +80,9 @@ RSpec.describe ApiOperation::Reception do
 
   describe 'creating the new labware' do
     let(:creation) do
-      instance_double(ApiOperation::Reception::Creation, call: nil)
+      instance_double(ApiOperation::Reception::Creation, call: creation_errors)
     end
+    let(:creation_errors) { [] }
 
     before do
       allow(ApiOperation::Reception::Creation)
@@ -99,6 +100,18 @@ RSpec.describe ApiOperation::Reception do
 
       it 'creates it' do
         expect(creation).to have_received(:call)
+      end
+    end
+
+    context 'when creation reports samples their models reject' do
+      let(:labware) { labware_with('UNKNOWN-1', type: 'plate96') }
+      let(:creation_errors) do
+        [{ pointer: '/labware/0/receptacles/0/samples/0/donor_id',
+           detail: 'donor_id contains supplementary characters' }]
+      end
+
+      it 'returns their problems' do
+        expect(reception.call).to eq(creation_errors)
       end
     end
 

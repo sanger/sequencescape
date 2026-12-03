@@ -3,13 +3,17 @@
 # Creates the payload's new labware, with its samples, once reconciliation
 # and validation have found nothing wrong. ApiOperation::Reception runs it
 # inside the coordinator's transaction, so what it creates commits with the
-# operation's status, or not at all. Records are saved with save!, so their
-# models' validations and callbacks run; a record its model rejects raises,
-# which rolls everything back.
+# operation's status, or not at all. Records are saved so that their models'
+# validations and callbacks run.
 #
 # It creates the labware (LabwareFactory), then the samples (SampleFactory),
 # then puts the samples into the labware as aliquots (AliquotFactory). The
 # samples' studies are looked up once, for both samples and aliquots.
+#
+# A sample its model rejects is a problem with the payload: creation stops
+# before the aliquots and returns the samples' problems, and the coordinator
+# undoes what was created (ApiOperation::CoordinatorJob#call_task). Any other
+# record its model rejects raises, which rolls everything back.
 class ApiOperation::Reception::Creation
   # @param new_labware [Array<ApiOperation::Reception::Payload::
   #   PayloadLabware>] the payload labware Sequencescape doesn't have
@@ -19,11 +23,16 @@ class ApiOperation::Reception::Creation
 
   # Creates the new labware and its samples.
   #
-  # @return [void]
+  # @return [Array<Hash>] the problems of the samples their models rejected,
+  #   each with a :pointer and a :detail; empty if everything was created
   def call
     labware = LabwareFactory.new(@new_labware).call
-    samples = SampleFactory.new(@new_labware, studies).call
+    sample_factory = SampleFactory.new(@new_labware, studies)
+    samples = sample_factory.call
+    return sample_factory.errors if sample_factory.errors.any?
+
     AliquotFactory.new(labware, samples, studies).call
+    []
   end
 
   private
