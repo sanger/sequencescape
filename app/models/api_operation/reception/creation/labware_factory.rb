@@ -8,9 +8,6 @@
 #   tags, or Standard MX when more than one has
 # Its only barcode is the one it arrived with, in the external format.
 class ApiOperation::Reception::Creation::LabwareFactory
-  # The payload fields of the tag schemes; a sample with any of them has tags
-  TAG_FIELDS = ApiOperation::Reception::Validation::SampleCheck::TAG_FIELDS
-
   # The purpose of a new plate whose samples have tags
   LIBRARY_PLATE_PURPOSE = 'Library Stock Plate'
 
@@ -90,7 +87,7 @@ class ApiOperation::Reception::Creation::LabwareFactory
   # How many of the labware's samples have tags
   def tagged_count(payload_labware)
     payload_labware.receptacles.flat_map(&:samples).count do |payload_sample|
-      payload_sample.fields.keys.intersect?(TAG_FIELDS)
+      ApiOperation::Reception::Tags.tagged?(payload_sample)
     end
   end
 end
