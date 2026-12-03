@@ -12,6 +12,12 @@
 #   bioscan_supplier_name, which replaces supplier_sample_name, if given. A
 #   tube has no wells, so a lysate negative control can't be in one.
 #
+# Also as a manifest upload does: the supplier name the sample gets isn't
+# blank (only whitespace, which the schema's minLength allows), as a
+# manifest makes no sample for a row without one
+# (SampleManifestExcel::Upload::Row#empty?). A sample in more than one
+# receptacle is reported once.
+#
 # A rule the manifest doesn't have, as one of its columns can't contradict
 # another: control_type and bioscan_control_type are the same when a sample
 # gives both.
@@ -33,10 +39,18 @@ class ApiOperation::Reception::Validation::SampleFieldCheck <
   # (see ApiOperation::Reception::Validation::Check#errors)
   def errors
     @errors ||=
-      reference_genome_errors + control_type_errors + bioscan_control_errors
+      blank_supplier_name_errors + reference_genome_errors +
+      control_type_errors + bioscan_control_errors
   end
 
   private
+
+  def blank_supplier_name_errors
+    input.new_samples.uniq(&:uuid).filter_map do |sample|
+      field, name = supplier_name_of(sample)
+      error("#{sample.pointer}/#{field}", "#{field} is blank") if name.blank?
+    end
+  end
 
   def reference_genome_errors
     by_name = samples_by_name('reference_genome')

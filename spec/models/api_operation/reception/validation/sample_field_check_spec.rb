@@ -50,6 +50,71 @@ RSpec.describe ApiOperation::Reception::Validation::SampleFieldCheck do
     end
   end
 
+  context 'with a supplier sample name of only spaces' do
+    let(:receptacles) { [receptacle(0, 'A1', supplier_sample_name: '   ')] }
+
+    it 'reports it, as a manifest makes no sample without a supplier name' do
+      expect(check.errors).to eq(
+        [{ pointer: pointer(0, 'supplier_sample_name'),
+           detail: 'supplier_sample_name is blank' }]
+      )
+    end
+  end
+
+  context 'with a Bioscan supplier name of only spaces' do
+    let(:receptacles) do
+      [receptacle(0, 'A1', bioscan_supplier_name: '  ')]
+    end
+
+    it 'reports it, as the sample gets it' do
+      expect(check.errors).to eq(
+        [{ pointer: pointer(0, 'bioscan_supplier_name'),
+           detail: 'bioscan_supplier_name is blank' }]
+      )
+    end
+  end
+
+  context 'with a blank supplier sample name and a Bioscan supplier name' do
+    let(:receptacles) do
+      [receptacle(0, 'A1', supplier_sample_name: ' ',
+                           bioscan_supplier_name: 'B1')]
+    end
+
+    it 'finds no errors, as the sample gets the Bioscan supplier name' do
+      expect(check.errors).to be_empty
+    end
+  end
+
+  context 'with a supplier sample name of only non-breaking spaces' do
+    let(:receptacles) do
+      [receptacle(0, 'A1', supplier_sample_name: "\u00A0\u00A0")]
+    end
+
+    it 'reports it as blank' do
+      expect(check.errors).to eq(
+        [{ pointer: pointer(0, 'supplier_sample_name'),
+           detail: 'supplier_sample_name is blank' }]
+      )
+    end
+  end
+
+  context 'with a blank supplier name on a sample in two receptacles' do
+    let(:first) { receptacle(0, 'A1', supplier_sample_name: ' ') }
+    let(:receptacles) do
+      sample = first.samples.first
+      [first,
+       first.with(position: 'B1', pointer: '/labware/0/receptacles/1',
+                  samples: [sample.with(
+                    pointer: '/labware/0/receptacles/1/samples/0'
+                  )])]
+    end
+
+    it 'reports it once, at its first entry' do
+      expect(check.errors.pluck(:pointer))
+        .to eq([pointer(0, 'supplier_sample_name')])
+    end
+  end
+
   context 'with an existing reference genome, in another case' do
     let(:receptacles) do
       [receptacle(0, 'A1', reference_genome: reference_genome.name.upcase)]
