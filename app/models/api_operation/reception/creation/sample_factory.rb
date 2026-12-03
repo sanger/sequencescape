@@ -73,11 +73,7 @@ class ApiOperation::Reception::Creation::SampleFactory
     when :name then 'sanger_sample_id'
     when :'sample_metadata.donor_id' then 'donor_id'
     when :'sample_metadata.supplier_name'
-      if payload_sample.fields['bioscan_supplier_name']
-        'bioscan_supplier_name'
-      else
-        'supplier_sample_name'
-      end
+      payload_sample.supplier_name_field
     end
   end
 
@@ -97,13 +93,11 @@ class ApiOperation::Reception::Creation::SampleFactory
     }.compact
   end
 
-  # bioscan_supplier_name replaces supplier_sample_name, as in the manifest;
-  # without a reference genome the sample gets the blank one
+  # Without a reference genome the sample gets the blank one
   def metadata_attributes(payload_sample)
     fields = payload_sample.fields
     {
-      supplier_name: fields['bioscan_supplier_name'] ||
-        payload_sample.supplier_sample_name,
+      supplier_name: payload_sample.supplier_name,
       donor_id: fields['donor_id'],
       reference_genome: reference_genomes[fields['reference_genome']&.downcase]
     }.compact

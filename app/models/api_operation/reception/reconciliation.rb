@@ -7,9 +7,11 @@
 #
 # A known labware must also be the same: the same type (plate or tube), the
 # same number of wells, and in each well (or the tube) the same number of
-# samples with the same supplier sample names. A well the payload doesn't
-# list counts as empty. If anything differs, the labware is a conflict, and
-# the operation fails.
+# samples with the same supplier names. Each sample counts once, however many
+# aliquots it has (a Chromium sample has one for each tag), and its supplier
+# name is the one it gets (PayloadSample#supplier_name). A well the payload
+# doesn't list counts as empty. If anything differs, the labware is a
+# conflict, and the operation fails.
 class ApiOperation::Reception::Reconciliation
   # The Sequencescape class and plate size for each payload labware type
   TYPES = {
@@ -113,15 +115,15 @@ class ApiOperation::Reception::Reconciliation
       next if receptacle.aliquots.empty?
 
       position = labware.is_a?(Plate) ? receptacle.map.description : nil
-      names[position] =
-        receptacle.aliquots.map { it.sample.sample_metadata.supplier_name }
+      names[position] = receptacle.aliquots.map(&:sample).uniq
+        .map { it.sample_metadata.supplier_name }
     end
   end
 
   # A receptacle the payload doesn't list has no samples, and its problem is
   # reported against the labware
   def receptacle_conflict(payload_labware, position, receptacle, names)
-    payload_names = supplier_sample_names(receptacle)
+    payload_names = supplier_names(receptacle)
     return if payload_names.tally == names.tally
 
     { pointer: receptacle ? receptacle.pointer : payload_labware.pointer,
@@ -129,10 +131,10 @@ class ApiOperation::Reception::Reconciliation
               "#{difference(payload_names, names)}" }
   end
 
-  def supplier_sample_names(receptacle)
+  def supplier_names(receptacle)
     return [] unless receptacle
 
-    receptacle.samples.map(&:supplier_sample_name)
+    receptacle.samples.uniq(&:uuid).map(&:supplier_name)
   end
 
   def place(position)

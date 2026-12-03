@@ -32,11 +32,17 @@ RSpec.describe ApiOperation::Reception::Reconciliation do
     )
   end
 
-  def payload_sample(name, pointer)
+  # A payload sample with the supplier sample name, or with the fields given:
+  # its supplier_sample_name and others
+  def payload_sample(name_or_fields, pointer)
+    fields = name_or_fields
+    fields = { supplier_sample_name: fields } unless fields.is_a?(Hash)
+    fields = fields.stringify_keys
+    name = fields.delete('supplier_sample_name')
     ApiOperation::Reception::Payload::PayloadSample.new(
       uuid: SecureRandom.uuid, study_uuid: SecureRandom.uuid,
       sanger_sample_id: "SAMPLE-#{name}", supplier_sample_name: name,
-      fields: {}, pointer: pointer
+      fields: fields, pointer: pointer
     )
   end
 
@@ -209,6 +215,38 @@ RSpec.describe ApiOperation::Reception::Reconciliation do
         expect(reconciliation.errors.sole[:detail])
           .to eq("well A1 of #{barcode} has different supplier sample " \
                  'names in Sequencescape')
+      end
+    end
+
+    # A Chromium sample has an aliquot for each of its well's tags
+    context 'when a well holds one sample in several aliquots' do
+      let(:contents) { contents_of(plate).transform_values(&:uniq) }
+
+      before do
+        well = plate.wells.located_at('A1').first
+        create_list(:tag, 3).each do |tag|
+          create(:aliquot, receptacle: well, sample: well.samples.first,
+                           tag: tag)
+        end
+      end
+
+      it 'finds none, comparing the sample once' do
+        expect(reconciliation.errors).to be_empty
+      end
+    end
+
+    # Sequencescape keeps the Bioscan supplier name, which replaces the
+    # supplier sample name
+    context 'when a sample gives a Bioscan supplier name' do
+      let(:contents) do
+        contents_of(plate).merge(
+          'A1' => [{ supplier_sample_name: 'Another',
+                     bioscan_supplier_name: 'Supplier A1' }]
+        )
+      end
+
+      it 'finds none, comparing the name the sample gets' do
+        expect(reconciliation.errors).to be_empty
       end
     end
 

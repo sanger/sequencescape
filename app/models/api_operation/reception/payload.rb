@@ -24,7 +24,22 @@ class ApiOperation::Reception::Payload
   # #build_sample).
   PayloadSample =
     Data.define(:uuid, :study_uuid, :sanger_sample_id, :supplier_sample_name,
-                :fields, :pointer)
+                :fields, :pointer) do
+      # The field of the supplier name the sample gets: bioscan_supplier_name,
+      # which replaces supplier_sample_name, as in the manifest, if given
+      def supplier_name_field
+        if fields.key?('bioscan_supplier_name')
+          'bioscan_supplier_name'
+        else
+          'supplier_sample_name'
+        end
+      end
+
+      # The supplier name the sample gets, from #supplier_name_field
+      def supplier_name
+        fields.fetch('bioscan_supplier_name', supplier_sample_name)
+      end
+    end
 
   # @param payload [String] the operation's payload, as received
   def initialize(payload)

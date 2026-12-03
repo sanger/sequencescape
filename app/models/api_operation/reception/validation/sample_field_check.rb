@@ -47,8 +47,10 @@ class ApiOperation::Reception::Validation::SampleFieldCheck <
 
   def blank_supplier_name_errors
     input.new_samples.uniq(&:uuid).filter_map do |sample|
-      field, name = supplier_name_of(sample)
-      error("#{sample.pointer}/#{field}", "#{field} is blank") if name.blank?
+      next if sample.supplier_name.present?
+
+      field = sample.supplier_name_field
+      error("#{sample.pointer}/#{field}", "#{field} is blank")
     end
   end
 
@@ -91,10 +93,9 @@ class ApiOperation::Reception::Validation::SampleFieldCheck <
   end
 
   def supplier_name_error(sample)
-    field, name = supplier_name_of(sample)
-    return if CONTROL_NAME.match?(name)
+    return if CONTROL_NAME.match?(sample.supplier_name)
 
-    error("#{sample.pointer}/#{field}",
+    error("#{sample.pointer}/#{sample.supplier_name_field}",
           'A control needs a supplier name beginning with CONTROL_')
   end
 
