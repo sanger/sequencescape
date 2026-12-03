@@ -289,10 +289,17 @@ The times leave out how long each run takes. If the 10th run fails, the
 task it was running fails with the temporary problem error, and PSD gets
 one message.
 
-When a run is stopped part way, for example when a deployment restarts
-the workers, the task it was running saves nothing. Another worker runs
-the job again once its lock has expired, about 4 hours after the run
-started (Delayed Job's `max_run_time`). That run counts as one of the 10.
+Stopping the workers lets a running job finish first: a deployment gives
+it 90 seconds, and the restart every night at midnight 20 seconds. A run
+still going after that is stopped part way, and the task it was running
+saves nothing. Delayed Job still marks the job as taken by the stopped
+worker (`locked_at` and `locked_by` in `delayed_jobs`), so another worker
+runs it only once that mark is older than Delayed Job's `max_run_time`,
+about 4 hours after the run started. That run counts as one of the 10.
+
+Such an operation's last event is `started`, and its job's `locked_by`
+names a worker that no longer runs. To run it sooner, clear the job's
+`locked_at` and `locked_by`.
 
 Other errors in Sequencescape aren't retried, as the same run would fail
 the same way. ([One endpoint or two?][one_endpoint_or_two] expected
