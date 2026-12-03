@@ -539,6 +539,24 @@ RSpec.describe ApiOperation::Reception::Creation do
         end
       end
 
+      context 'when the Magic Tag Group has gaps in its numbers' do
+        let(:other_tags) do
+          group = create(:tag_group, name: 'Magic Tag Group')
+          [create(:tag, oligo: 'GGGGGGGG', map_id: 1, tag_group: group),
+           create(:tag, oligo: 'CCCCCCCC', map_id: 3, tag_group: group)]
+        end
+        let(:labware) do
+          other_tags # in the group before the payload's tags are created
+          [tube('SAPIO-1', sample(sanger_sample_id: 'SAMPLE-1',
+                                  i7: 'ACGTACGT', i5: 'TTGGCCAA'))]
+        end
+
+        it 'numbers the new tags on from the highest' do
+          expect(magic_tag_group.tags.where.not(id: other_tags).pluck(:map_id))
+            .to contain_exactly(4, 5)
+        end
+      end
+
       context 'when the Magic Tag Group has one, in another case' do
         let(:existing) do
           create(:tag, oligo: 'ACGTACGT', map_id: 1,
