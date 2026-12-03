@@ -9,10 +9,12 @@ class Schemas::RedpandaSource < Schemas::Source
     .freeze
 
   # @param url [String] the registry's base URL, without /subjects
-  def initialize(url)
+  # @param username [String, nil] the registry's basic auth username, if any
+  # @param password [String, nil] the registry's basic auth password
+  def initialize(url, username: nil, password: nil)
     super()
     @url = url
-    @client = HTTPClients::SchemaRegistryClient.new(url)
+    @client = HTTPClients::SchemaRegistryClient.new(url, username:, password:)
   end
 
   # (see Schemas::Source#fetch)

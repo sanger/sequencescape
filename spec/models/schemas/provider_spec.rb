@@ -118,6 +118,21 @@ RSpec.describe Schemas::Provider do
           .to be_a(Schemas::RedpandaSource)
       end
 
+      context 'with a registry username and password' do
+        before do
+          settings = { sapio_schema_registry_username: 'user', sapio_schema_registry_password: 'secret' }
+          allow(Rails.application.config).to receive(:try).and_call_original
+          settings.each { |name, value| allow(Rails.application.config).to receive(:try).with(name).and_return(value) }
+          allow(Schemas::RedpandaSource).to receive(:new).and_call_original
+        end
+
+        it 'passes them to the source' do
+          described_class.configured
+          expect(Schemas::RedpandaSource)
+            .to have_received(:new).with('http://test-registry', username: 'user', password: 'secret')
+        end
+      end
+
       it 'raises a missing setting error without a registry URL' do
         allow(Rails.application.config)
           .to receive(:sapio_schema_registry_url).and_return(nil)

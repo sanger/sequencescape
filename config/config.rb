@@ -102,6 +102,8 @@ if Rails.env.development? || Rails.env.profile?
   configatron.amqp.broker.exchange = 'sequencescape'
 
   configatron.amqp.schemas.registry_url = 'https://redpanda.uat.psd.sanger.ac.uk/subjects/'
+  configatron.amqp.schemas.username = nil
+  configatron.amqp.schemas.password = nil
   configatron.amqp.schemas.subjects = {
     export_pool_xp_to_traction: {
       subject: 'bioscan-pool-xp-tube-to-traction',
@@ -159,6 +161,8 @@ if Rails.env.test?
   configatron.amqp.broker.exchange = 'test-exchange'
 
   configatron.amqp.schemas.registry_url = 'http://test-redpanda/subjects/'
+  configatron.amqp.schemas.username = nil
+  configatron.amqp.schemas.password = nil
   configatron.amqp.schemas.subjects = { export_pool_xp_to_traction: { subject: 'test-subject-name', version: 10 } }
 
   configatron.tecan_precision = 1
