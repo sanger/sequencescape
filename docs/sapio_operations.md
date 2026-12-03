@@ -320,8 +320,13 @@ Known labware must be the same as in Sequencescape:
 - the same type, a plate or a tube, and for a plate the same number of
   wells;
 - in each well, or in the tube, the same number of samples, with the same
-  supplier sample names, in any order. A well the request doesn't list
-  counts as empty.
+  supplier names and the same tags, in any order. Each sample counts once,
+  however many aliquots it has (a Chromium library has one for each of its
+  tags). Its supplier name is the one it gets: `bioscan_supplier_name` if
+  the request gives one, otherwise `supplier_sample_name`. Tags are compared
+  by their i7 and i5 oligos, ignoring case, however the request gives them;
+  tags Sequencescape can't find count as different. A well the request
+  doesn't list counts as empty.
 
 Known labware that is the same is left as it is. Reception doesn't check,
 change or add to it, or its samples, and doesn't store the request's UUIDs
@@ -333,6 +338,7 @@ operation fails. For example:
 | `/labware/0/type`          | TUBE-1 is a 96-well plate in Sequencescape, not a tube                  |
 | `/labware/1/receptacles/2` | well C1 of PLATE-1 has 2 samples in Sequencescape, not 1 sample         |
 | `/labware/1/receptacles/3` | well D1 of PLATE-1 has different supplier sample names in Sequencescape |
+| `/labware/1/receptacles/4` | well F1 of PLATE-1 has different tags in Sequencescape                  |
 | `/labware/1`               | well E1 of PLATE-1 has 1 sample in Sequencescape, not 0 samples         |
 
 The last is a well that has a sample in Sequencescape but isn't in the
