@@ -303,6 +303,30 @@ RSpec.describe ApiOperation::Reception::Creation do
       end
     end
 
+    context 'with a problem on an attribute no request field sets' do
+      let(:labware) { [tube('SAPIO-1', sample)] }
+      # No rule of Sample does this for a request's sample, so the sample is
+      # made to report one when it is saved
+      let(:errors) do
+        allow(Sample).to receive(:new).and_wrap_original do |new, attributes|
+          new.call(attributes).tap do |sample|
+            allow(sample).to receive(:save) do
+              sample.errors.add(:sample_manifest, 'is not allowed')
+              false
+            end
+          end
+        end
+        creation.call
+      end
+
+      it 'returns the problem at the sample, with the attribute it is on' do
+        expect(errors).to eq(
+          [{ pointer: sample_pointer(0),
+             detail: 'Sample manifest is not allowed' }]
+        )
+      end
+    end
+
     context 'with a valid sample between two that are not' do
       let(:labware) do
         [plate('SAPIO-1', sample(sanger_sample_id: 'SAMPLE 1'),
