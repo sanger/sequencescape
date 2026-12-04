@@ -652,11 +652,12 @@ describe 'Sapio Operations API' do
             expect(json.dig('errors', 0, 'source', 'pointer')).to eq(pointer)
           end
 
-          it 'names the schema and version used' do
-            expect(json.dig('errors', 0, 'meta')).to eq(
-              'schema' => 'work-order-schema',
-              'version' => schema_validator.schema.version
-            )
+          it 'names the schema and version used, and says if it is a WIP' do
+            schema = schema_validator.schema
+            meta = { 'schema' => 'work-order-schema',
+                     'version' => schema.version }
+            meta['wip'] = true if schema.wip
+            expect(json.dig('errors', 0, 'meta')).to eq(meta)
           end
 
           it 'does not save an operation' do
