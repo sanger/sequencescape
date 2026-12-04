@@ -492,7 +492,9 @@ Reception doesn't accession the samples.
   Of the optional ones, `donor_id` is needed (scRNA Core's pooling uses
   it); `reference_genome`, `control_type`, `priority`,
   `bioscan_supplier_name` and `bioscan_control_type` could be removed from
-  the schema. Sample manifest fields the request doesn't have, such as the
+  the schema. So could `library_type_long_read`: it sets the same library
+  type as `library_type`; in a manifest, its column only offers a shorter
+  list. Sample manifest fields the request doesn't have, such as the
   sample metadata, volume, concentration, taxon ID, EBI accession number
   and genome size, are left to Sapio.
 - **Warehouse:** Sapio writes the warehouse (MLWH) records for its
