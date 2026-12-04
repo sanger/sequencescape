@@ -511,6 +511,23 @@ Reception doesn't accession the samples.
   task's runs, and when it completed or failed) and its errors. Which
   labware reception created and which it matched isn't stored.
 
+### Two receptions at the same time
+
+Two runs of the same operation never overlap: each run locks the
+operation's row. Two separate operations, though, can be received at the
+same time by different workers.
+
+Reception checks that a new labware's barcode, and a new sample's Sanger
+sample ID and name, aren't in Sequencescape before it creates them, as
+sample manifests do. The database doesn't enforce them: there are no
+unique indexes, as Sequencescape's data already has duplicates of each. So
+two separate operations received at the same time with the same new
+barcode or sample can both pass the check and both create it. Two
+separate operations adding new oligos to the Magic Tag Group at the same
+time can also give two tags the same index or the same oligo; reception
+finds these tags by oligo, so this doesn't affect it. Sample manifest
+uploads have the same races. Preventing them is for a follow-up story.
+
 ## For Sequencescape developers
 
 - **Feature flag:** `y26_282_sapio_operations_endpoint`.
