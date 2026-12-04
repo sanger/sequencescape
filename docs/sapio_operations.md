@@ -391,7 +391,6 @@ own: a manifest has one column for each, so they can't contradict.
 | `primer_panel`                                       | An existing primer panel, ignoring case                                                                                                                                        | `PrimerPanel`                                    |
 | `insert_size_from`, `insert_size_to`                 | Whole numbers of at least 1 (the schema checks this); from is at most to when both are given\*                                                                                 | `InsertSizeFrom`, `InsertSizeTo`                 |
 | `control_type`, `bioscan_control_type`               | The same when both are given\*                                                                                                                                                 | `ControlType`, `BioscanControlType`              |
-| `bioscan_control_type`                               | The supplier name begins with `CONTROL_`; a pcr positive or pcr negative control isn't in H12; a lysate negative control is in H12, so not in a tube                           | `BioscanControlType`                             |
 | `i7`, `i5`                                           | Only A, C, G, T or N, in either case, and at most 30 characters                                                                                                                | `Formatting`                                     |
 | `tag_group`, `tag_index`, `tag2_group`, `tag2_index` | A group needs its index, and an index its group; the group exists, ignoring case, and has a tag at the index                                                                   | `TagGroup`, `TagIndex`, `Tag2Group`, `Tag2Index` |
 | `dual_index_tag_set`, `dual_index_tag_well`          | A visible dual index tag set; a well of its plate, A1 to H12 (A01 is read as A1), whose position by column gives both tags, which exist; the receptacle holds only that sample | `DualIndexTagSet`, `DualIndexTagWell`            |
@@ -400,6 +399,12 @@ own: a manifest has one column for each, so they can't contradict.
 For dual index and Chromium wells, reception is stricter than the
 manifest: a well that isn't on the plate, such as I1 or A13, is an error,
 where the manifest reads some such wells as another well.
+
+Unlike the manifest, reception doesn't check the Bioscan controls' naming
+and well conventions (`BioscanControlType`): a supplier name beginning with
+`CONTROL_`, pcr positive and pcr negative controls not in H12, and a lysate
+negative control in H12. They are left to Sapio, where the samples are
+created.
 
 **Tags:**
 

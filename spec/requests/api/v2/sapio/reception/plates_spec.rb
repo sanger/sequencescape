@@ -152,8 +152,8 @@ describe 'Sapio reception of plates',
   end
 
   # As from a Bioscan plate manifest: specimens named by their specimen plate
-  # and well, and a lysate negative control in H12, whose name begins with
-  # CONTROL_ as a control's must
+  # and well, and a lysate negative control in H12, named as Bioscan names
+  # its controls
   context 'with a Bioscan plate' do
     let(:payload_samples_by_well) do
       { 'A1' => sample('SAPIO-1-1', bioscan_supplier_name: 'TEST_001_A1'),
