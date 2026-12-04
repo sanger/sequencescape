@@ -8,7 +8,8 @@
 # All problems are collected: known labware that isn't the same (conflicts),
 # and problems with the payload's labware (validation). If there are none,
 # the new labware and its samples are created
-# (ApiOperation::Reception::Creation).
+# (ApiOperation::Reception::Creation), which reports the samples their models
+# reject; the coordinator then undoes what was created.
 class ApiOperation::Reception < ApiOperation::Task
   # Receives the operation's labware and samples.
   #
@@ -17,8 +18,9 @@ class ApiOperation::Reception < ApiOperation::Task
   #   succeeded
   def call
     errors = reconciliation.errors + validation.errors
-    creation.call if errors.empty?
-    errors
+    return errors if errors.any?
+
+    creation.call
   end
 
   private

@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 # Checks the tags of the samples in the new labware. A sample gives its tags
-# in one of several ways (schemes, in SCHEMES), each by its own fields, or
-# gives none. A sample that gives fields of more than one scheme is a
-# problem, and its tags aren't checked further. Each scheme then checks the
-# samples that give their tags its way.
+# in one of several ways (schemes, in Tags::SCHEMES), each by its own
+# fields, or gives none. A sample that gives fields of more than one scheme
+# is a problem, and its tags aren't checked further. Each scheme then checks
+# the samples that give their tags its way.
 #
 # Then, in each new receptacle, the aliquots with tags must have different
 # tags, as the multiplexed library tube manifest checks: the oligos of their
@@ -14,14 +14,6 @@
 # A receptacle with a tag problem is not compared, as its tags are unknown.
 class ApiOperation::Reception::Validation::TagCheck <
       ApiOperation::Reception::Validation::Check
-  # The ways a sample can give its tags
-  SCHEMES = [
-    ApiOperation::Reception::Tags::Oligos,
-    ApiOperation::Reception::Tags::TagGroups,
-    ApiOperation::Reception::Tags::Chromium,
-    ApiOperation::Reception::Tags::DualIndex
-  ].freeze
-
   # (see ApiOperation::Reception::Validation::Check#errors)
   def errors
     @errors ||=
@@ -37,7 +29,7 @@ class ApiOperation::Reception::Validation::TagCheck <
   # Each scheme, given the samples that give their tags its way
   def schemes
     @schemes ||=
-      SCHEMES.index_with { |scheme| scheme.new(samples_using(scheme), input) }
+      ApiOperation::Reception::Tags.schemes_for(input.new_samples, input)
   end
 
   # An error for each sample that gives fields of more than one scheme
@@ -111,13 +103,8 @@ class ApiOperation::Reception::Validation::TagCheck <
     pointer == base || pointer.start_with?("#{base}/")
   end
 
-  # The samples that give their tags the scheme's way, and no other
-  def samples_using(scheme)
-    input.new_samples.select { |sample| schemes_of(sample) == [scheme] }
-  end
-
   # @return [Array<Class>] the schemes whose fields the sample gives
   def schemes_of(sample)
-    SCHEMES.select { |scheme| sample.fields.keys.intersect?(scheme::FIELDS) }
+    ApiOperation::Reception::Tags.schemes_of(sample)
   end
 end

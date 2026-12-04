@@ -33,6 +33,12 @@ Each environment checks bodies against one schema version, set in its
 configuration. The body's `request.schema_version` isn't used to choose
 it; a schema error's `meta` shows the version used.
 
+The next version can be checked against while it is a work in progress
+(WIP), before it is agreed, in development, test and UAT environments. A
+schema error's `meta` then also says `"wip": true`: a WIP isn't agreed,
+and can still change. PSD tells Integration Hub when an environment it
+uses checks against a WIP.
+
 | Version | Adds                                                                                                                                                                                            |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1       | labware, receptacles and samples, and the work order                                                                                                                                            |
@@ -163,6 +169,9 @@ lacks it, and the detail names the property.
 }
 ```
 
+Checked against a WIP, each error's `meta` also has `"wip": true`, for
+example `{ "schema": "work-order-schema", "version": 2, "wip": true }`.
+
 ### Schema unavailable
 
 A new request gets 500 `SCHEMA_UNAVAILABLE` when Sequencescape can't load the
@@ -224,6 +233,10 @@ error for each problem, with a JSON Pointer into the request body and a
 detail. An empty pointer means the whole request. Y26-285 sends the
 outcome and these errors back to Integration Hub.
 
+A failed task keeps nothing it wrote: only its outcome, the status and
+these errors, is stored. Tasks that completed before it keep their
+records.
+
 ```json
 {
   "task": "reception",
@@ -284,10 +297,17 @@ The times leave out how long each run takes. If the 10th run fails, the
 task it was running fails with the temporary problem error, and PSD gets
 one message.
 
-When a run is stopped part way, for example when a deployment restarts
-the workers, the task it was running saves nothing. Another worker runs
-the job again once its lock has expired, about 4 hours after the run
-started (Delayed Job's `max_run_time`). That run counts as one of the 10.
+Stopping the workers lets a running job finish first: a deployment gives
+it 90 seconds, and the restart every night at midnight 20 seconds. A run
+still going after that is stopped part way, and the task it was running
+saves nothing. Delayed Job still marks the job as taken by the stopped
+worker (`locked_at` and `locked_by` in `delayed_jobs`), so another worker
+runs it only once that mark is older than Delayed Job's `max_run_time`,
+about 4 hours after the run started. That run counts as one of the 10.
+
+Such an operation's last event is `started`, and its job's `locked_by`
+names a worker that no longer runs. To run it sooner, clear the job's
+`locked_at` and `locked_by`.
 
 Other errors in Sequencescape aren't retried, as the same run would fail
 the same way. ([One endpoint or two?][one_endpoint_or_two] expected
@@ -315,8 +335,13 @@ Known labware must be the same as in Sequencescape:
 - the same type, a plate or a tube, and for a plate the same number of
   wells;
 - in each well, or in the tube, the same number of samples, with the same
-  supplier sample names, in any order. A well the request doesn't list
-  counts as empty.
+  supplier names and the same tags, in any order. Each sample counts once,
+  however many aliquots it has (a Chromium library has one for each of its
+  tags). Its supplier name is the one it gets: `bioscan_supplier_name` if
+  the request gives one, otherwise `supplier_sample_name`. Tags are compared
+  by their i7 and i5 oligos, ignoring case, however the request gives them;
+  tags Sequencescape can't find count as different. A well the request
+  doesn't list counts as empty.
 
 Known labware that is the same is left as it is. Reception doesn't check,
 change or add to it, or its samples, and doesn't store the request's UUIDs
@@ -328,6 +353,7 @@ operation fails. For example:
 | `/labware/0/type`          | TUBE-1 is a 96-well plate in Sequencescape, not a tube                  |
 | `/labware/1/receptacles/2` | well C1 of PLATE-1 has 2 samples in Sequencescape, not 1 sample         |
 | `/labware/1/receptacles/3` | well D1 of PLATE-1 has different supplier sample names in Sequencescape |
+| `/labware/1/receptacles/4` | well F1 of PLATE-1 has different tags in Sequencescape                  |
 | `/labware/1`               | well E1 of PLATE-1 has 1 sample in Sequencescape, not 0 samples         |
 
 The last is a well that has a sample in Sequencescape but isn't in the
@@ -365,10 +391,8 @@ large request gives one error.
   receptacle with other samples gives neither when the sample has another
   entry, as neither the receptacle nor the sample could keep it (see
   "Volume, concentration and genome size" under "What reception creates").
-- The values the sample's records would reject: `sanger_sample_id`, which
-  becomes the sample's name, has only letters, digits, `_` and `-`; the
-  supplier sample name has only ASCII characters and isn't blank;
-  `donor_id` has no characters of more than 3 bytes, such as emoji.
+- The supplier sample name the sample gets isn't blank (only spaces), as a
+  manifest makes no sample for a row without one.
 
 **Fields a sample manifest also has**, checked as the manifest's
 specialised field checks them (`SequencescapeExcel::SpecialisedField`,
@@ -382,7 +406,6 @@ own: a manifest has one column for each, so they can't contradict.
 | `primer_panel`                                       | An existing primer panel, ignoring case                                                                                                                                        | `PrimerPanel`                                    |
 | `insert_size_from`, `insert_size_to`                 | Whole numbers of at least 1 (the schema checks this); from is at most to when both are given\*                                                                                 | `InsertSizeFrom`, `InsertSizeTo`                 |
 | `control_type`, `bioscan_control_type`               | The same when both are given\*                                                                                                                                                 | `ControlType`, `BioscanControlType`              |
-| `bioscan_control_type`                               | The supplier name begins with `CONTROL_`; a pcr positive or pcr negative control isn't in H12; a lysate negative control is in H12, so not in a tube                           | `BioscanControlType`                             |
 | `i7`, `i5`                                           | Only A, C, G, T or N, in either case, and at most 30 characters                                                                                                                | `Formatting`                                     |
 | `tag_group`, `tag_index`, `tag2_group`, `tag2_index` | A group needs its index, and an index its group; the group exists, ignoring case, and has a tag at the index                                                                   | `TagGroup`, `TagIndex`, `Tag2Group`, `Tag2Index` |
 | `dual_index_tag_set`, `dual_index_tag_well`          | A visible dual index tag set; a well of its plate, A1 to H12 (A01 is read as A1), whose position by column gives both tags, which exist; the receptacle holds only that sample | `DualIndexTagSet`, `DualIndexTagWell`            |
@@ -391,6 +414,12 @@ own: a manifest has one column for each, so they can't contradict.
 For dual index and Chromium wells, reception is stricter than the
 manifest: a well that isn't on the plate, such as I1 or A13, is an error,
 where the manifest reads some such wells as another well.
+
+Unlike the manifest, reception doesn't check the Bioscan controls' naming
+and well conventions (`BioscanControlType`): a supplier name beginning with
+`CONTROL_`, pcr positive and pcr negative controls not in H12, and a lysate
+negative control in H12. They are left to Sapio, where the samples are
+created.
 
 **Tags:**
 
@@ -402,6 +431,17 @@ where the manifest reads some such wells as another well.
   manifest compares them (`Uniqueness`). Different tag records can have
   the same oligos.
 - Samples without tags in one receptacle are a pool, not a clash.
+
+**The sample models' rules** are checked when reception creates the
+samples, after the checks above pass, so they are written only once, in
+the models. For example, `sanger_sample_id`, which becomes the sample's
+name, has only letters, digits, `_` and `-`; the supplier sample name has
+only ASCII characters; `donor_id` has no characters of more than 3 bytes,
+such as emoji. Each sample a model rejects is reported at the field the
+problem comes from, worded by the model, such as `sanger_sample_id can only
+contain letters, numbers, _ or -`, and what reception created is undone. A
+request with problems of both kinds is reported in two rounds: first the
+checks, then the models' rules.
 
 ### What reception creates
 
@@ -424,9 +464,9 @@ labware and receptacle UUIDs aren't stored.
 
 **Samples.** Reception creates one sample for each `uuid`, so a sample in
 more than one receptacle is one sample. Each sample is externally managed:
-Sapio writes the warehouse records for it, so Sequencescape doesn't send
-the messages about it, its aliquots or its study link. The fields are
-stored as a sample manifest stores the matching fields:
+Sapio writes the warehouse record for it, so Sequencescape doesn't send its
+sample message. The fields are stored as a sample manifest stores the
+matching fields:
 
 | Request field                                      | The sample's                                              |
 | -------------------------------------------------- | --------------------------------------------------------- |
@@ -512,7 +552,9 @@ their values in their metadata.
   Of the optional ones, `donor_id` is needed (scRNA Core's pooling uses
   it); `reference_genome`, `control_type`, `priority`,
   `bioscan_supplier_name` and `bioscan_control_type` could be removed from
-  the schema. Sample manifest fields the request doesn't have, such as the
+  the schema. So could `library_type_long_read`: it sets the same library
+  type as `library_type`; in a manifest, its column only offers a shorter
+  list. Sample manifest fields the request doesn't have, such as the
   sample metadata, taxon ID and EBI accession number, are left to Sapio.
 - **Warehouse:** Sapio writes the warehouse (MLWH) records for its
   samples and studies, so Sequencescape doesn't send these messages:
@@ -521,11 +563,14 @@ their values in their metadata.
   | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   | the samples                                    | the MLWH sample table is Sapio's for them: Sequencescape's would be duplicates (Y26-267)                                                                                                                               |
   | their studies                                  | the same, for the study table (Y26-172)                                                                                                                                                                                |
-  | the samples' aliquots and study links          | they are about Sapio's samples (Y26-283)                                                                                                                                                                               |
   | reception's QC results (volume, concentration) | the MLWH stores a QC result only once it has the sample, and these would be sent seconds after reception. The MLWH sample table, which Sapio writes, has columns for the customer's volume and concentration (Y26-327) |
 
   Sequencescape still sends, as for any labware:
 
+  - messages about the samples' aliquots and study links, which no queue
+    takes, for any sample
+    ([Y26-331](https://github.com/sanger/sequencescape/issues/6197) removes
+    them);
   - messages about the new labware and wells, which the MLWH doesn't
     store;
   - the QC results the lab adds later, such as volume checks and
@@ -536,12 +581,30 @@ their values in their metadata.
     samples by UUID.
 
   The MLWH finds a sample only by its UUID, so Sapio must have written the
-  sample before the lab's first QC result or flowcell message about it.
-  Reception keeps the request's sample UUIDs, so they match.
+  sample before the lab's first QC result or flowcell message about it
+  (the MLWH retries a message for about 15 minutes before giving up on
+  it). Reception keeps the request's sample UUIDs, so they match.
 
 - **For the callback:** an operation keeps its status, its events (each
   task's runs, and when it completed or failed) and its errors. Which
   labware reception created and which it matched isn't stored.
+
+### Two receptions at the same time
+
+Two runs of the same operation never overlap: each run locks the
+operation's row. Two separate operations, though, can be received at the
+same time by different workers.
+
+Reception checks that a new labware's barcode, and a new sample's Sanger
+sample ID and name, aren't in Sequencescape before it creates them, as
+sample manifests do. The database doesn't enforce them: there are no
+unique indexes, as Sequencescape's data already has duplicates of each. So
+two separate operations received at the same time with the same new
+barcode or sample can both pass the check and both create it. Two
+separate operations adding new oligos to the Magic Tag Group at the same
+time can also give two tags the same index or the same oligo; reception
+finds these tags by oligo, so this doesn't affect it. Sample manifest
+uploads have the same races. Preventing them is for a follow-up story.
 
 ## For Sequencescape developers
 
@@ -568,9 +631,34 @@ their values in their metadata.
   the type (`.json` for JSON Schema, `.avsc` for Avro). Versions are
   whole numbers, and `latest` is the highest. As in a schema registry, all
   versions of a subject have the same type.
-- **Adding a version:** tests use `latest`, so a new version that the test
-  payloads don't match fails the specs, as a backward compatible change
-  shouldn't.
+- **WIP schema files:** the next version, while it is worked on, as
+  record loaders' `.wip.yml` files: `<version>.wip.<extension>`, for example
+  `config/schemas/work-order-schema/2.wip.json`. The `local` source reads
+  WIP files only where `config.deploy_wip_pipelines` is on (development
+  and test; deployed environments get it from the deployment project,
+  which turns it on for UAT only). UAT reads them when its
+  `sapio_schema_source` is `local`, with `sapio_schema_version` set to the
+  WIP's number (for example `2`): the same setting then reads `2.json`
+  once the WIP is renamed, and a newer WIP is used only when the setting
+  is changed for it.
+  There, a WIP counts as its version, including for `latest`, and
+  a schema error's `meta` says `"wip": true`. Elsewhere it is ignored. A
+  version with both a file and a WIP file (`2.json` and `2.wip.json`) is an
+  error (`Schemas::LocalSource::DuplicateVersion`). A schema registry has
+  no WIP versions.
+- **Changing the schema:** a numbered version is never changed once it is
+  released. Changes go in the next version's WIP file: a copy of the
+  latest version with the changes, one WIP for each subject, shared by
+  every story that changes the schema. Tests use `latest`, so they check
+  the WIP; a change that the test payloads don't match fails the specs, as
+  a backward compatible change shouldn't. When Integration Hub agree the
+  WIP:
+  1. Rename it, for example `2.wip.json` to `2.json` (unwip).
+  2. Register the version in UAT's schema registry, so the registry holds
+     only agreed versions.
+  3. Set `sapio_schema_version` for each environment in the deployment
+     project.
+  4. Tell Integration Hub when each environment uses it.
 - **Schema registry:** the `redpanda` source reads
   `<registry URL>/subjects/<subject>/versions/<version>` through
   `HTTPClients::SchemaRegistryClient`. The registry's `schemaType` gives the
@@ -600,9 +688,14 @@ their values in their metadata.
   1. A subclass of `ApiOperation::Task`. Its `#call` does the work and
      returns the errors, `[{ pointer:, detail: }]`, empty on success. The
      job runs it in a transaction with the operation's row locked, so its
-     records commit with the status or not at all. It raises for a problem
-     that isn't in the payload: a transient error is retried, and any other
-     fails the task and notifies PSD.
+     records commit with the status or not at all. When it returns errors,
+     the job rolls back what it wrote (a savepoint inside that
+     transaction) and records only the failure. That's a safety net: a
+     task should still check everything before it writes, as reception
+     does, so it reports every problem and doesn't create records only to
+     undo them. It raises for a problem that isn't in the payload: a
+     transient error is retried, and any other fails the task and notifies
+     PSD.
   2. Its line in `ApiOperation::Task.for`, which finds a task's class by
      its name.
   3. Its name in `ApiOperation::TASKS`, after the task it follows. This

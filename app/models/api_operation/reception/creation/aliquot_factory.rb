@@ -15,18 +15,8 @@
 # the receptacle's samples, counting from the aliquots table's default tag
 # depth (1, 2, 3 ...), so their aliquots can be told apart.
 class ApiOperation::Reception::Creation::AliquotFactory
-  # The payload fields of the tag schemes; a sample with any of them has tags
-  TAG_FIELDS = ApiOperation::Reception::Validation::SampleCheck::TAG_FIELDS
-
   # The fields of tags given as oligos: i7 for the tag, i5 for tag 2
   OLIGO_FIELDS = ApiOperation::Reception::Tags::Oligos::FIELDS
-
-  # The ways of giving tags from existing tag groups
-  SCHEMES = [
-    ApiOperation::Reception::Tags::TagGroups,
-    ApiOperation::Reception::Tags::DualIndex,
-    ApiOperation::Reception::Tags::Chromium
-  ].freeze
 
   # @param labware [Hash{ApiOperation::Reception::Payload::PayloadLabware =>
   #   Labware}] the new labware, by its payload labware
@@ -83,7 +73,7 @@ class ApiOperation::Reception::Creation::AliquotFactory
     return [[nil, nil]] unless tagged?(payload_sample)
     return oligo_tag_id_pairs(fields) if fields.keys.intersect?(OLIGO_FIELDS)
 
-    scheme = SCHEMES.find { fields.keys.intersect?(it::FIELDS) }
+    scheme = ApiOperation::Reception::Tags.schemes_of(payload_sample).first
     schemes.fetch(scheme).tag_ids(payload_sample)
   end
 
@@ -104,11 +94,7 @@ class ApiOperation::Reception::Creation::AliquotFactory
       new_labware = @labware.keys
       input = ApiOperation::Reception::Validation::Input.build(new_labware,
                                                                new_labware)
-      SCHEMES.index_with do |scheme|
-        scheme.new(input.new_samples.select do |payload_sample|
-          payload_sample.fields.keys.intersect?(scheme::FIELDS)
-        end, input)
-      end
+      ApiOperation::Reception::Tags.schemes_for(input.new_samples, input)
     end
   end
 
@@ -135,7 +121,7 @@ class ApiOperation::Reception::Creation::AliquotFactory
   end
 
   def tagged?(payload_sample)
-    payload_sample.fields.keys.intersect?(TAG_FIELDS)
+    ApiOperation::Reception::Tags.tagged?(payload_sample)
   end
 
   # The aliquots table's default tag depth (1): what an aliquot alone in its

@@ -6,10 +6,8 @@
 # Sequencescape labware's barcodes, even if nothing else about it matches.
 #
 # A known labware must also be the same: the same type (plate or tube), the
-# same number of wells, and in each well (or the tube) the same number of
-# samples with the same supplier sample names. A well the payload doesn't
-# list counts as empty. If anything differs, the labware is a conflict, and
-# the operation fails.
+# same number of wells, and the same contents (Reconciliation::Contents). If
+# anything differs, the labware is a conflict, and the operation fails.
 class ApiOperation::Reception::Reconciliation
   # The Sequencescape class and plate size for each payload labware type
   TYPES = {
@@ -17,10 +15,6 @@ class ApiOperation::Reception::Reconciliation
     'plate384' => [Plate, 384],
     'tube' => [Tube, nil]
   }.freeze
-
-  # Loaded with the known labware, to compare its contents
-  CONTENTS = { receptacles: [:map, { aliquots: { sample: :sample_metadata } }] }
-    .freeze
 
   # @param payload_labware [Array<ApiOperation::Reception::Payload::
   #   PayloadLabware>] the payload's labware
@@ -49,9 +43,10 @@ class ApiOperation::Reception::Reconciliation
   def errors
     @errors ||=
       begin
-        preload_contents
+        contents = Contents.new(matched)
         matched.flat_map do |payload_labware, labware|
-          conflicts(payload_labware, labware)
+          type_conflicts(payload_labware, labware).presence ||
+            contents.conflicts(payload_labware, labware)
         end
       end
   end
@@ -76,16 +71,6 @@ class ApiOperation::Reception::Reconciliation
         end
   end
 
-  def preload_contents
-    ActiveRecord::Associations::Preloader
-      .new(records: matched.values.uniq, associations: CONTENTS).call
-  end
-
-  def conflicts(payload_labware, labware)
-    type_conflicts(payload_labware, labware).presence ||
-      content_conflicts(payload_labware, labware)
-  end
-
   def type_conflicts(payload_labware, labware)
     type, size = TYPES.fetch(payload_labware.type)
     return [] if labware.is_a?(type) && (size.nil? || labware.size == size)
@@ -93,63 +78,6 @@ class ApiOperation::Reception::Reconciliation
     [{ pointer: "#{payload_labware.pointer}/type",
        detail: "#{payload_labware.barcode} is #{describe(labware)} in " \
                "Sequencescape, not #{describe_type(payload_labware.type)}" }]
-  end
-
-  # Compares the supplier sample names in each position that either the
-  # payload or Sequencescape has
-  def content_conflicts(payload_labware, labware)
-    names = names_by_position(labware)
-    receptacles = payload_labware.receptacles.index_by(&:position)
-    (names.keys | receptacles.keys).filter_map do |position|
-      receptacle_conflict(payload_labware, position, receptacles[position],
-                          names.fetch(position, []))
-    end
-  end
-
-  # The supplier sample names in each of the labware's receptacles that hold
-  # samples: by well for a plate, under nil for a tube
-  def names_by_position(labware)
-    labware.receptacles.each_with_object({}) do |receptacle, names|
-      next if receptacle.aliquots.empty?
-
-      position = labware.is_a?(Plate) ? receptacle.map.description : nil
-      names[position] =
-        receptacle.aliquots.map { it.sample.sample_metadata.supplier_name }
-    end
-  end
-
-  # A receptacle the payload doesn't list has no samples, and its problem is
-  # reported against the labware
-  def receptacle_conflict(payload_labware, position, receptacle, names)
-    payload_names = supplier_sample_names(receptacle)
-    return if payload_names.tally == names.tally
-
-    { pointer: receptacle ? receptacle.pointer : payload_labware.pointer,
-      detail: "#{place(position)} of #{payload_labware.barcode} " \
-              "#{difference(payload_names, names)}" }
-  end
-
-  def supplier_sample_names(receptacle)
-    return [] unless receptacle
-
-    receptacle.samples.map(&:supplier_sample_name)
-  end
-
-  def place(position)
-    position ? "well #{position}" : 'the tube'
-  end
-
-  def difference(payload_names, names)
-    if payload_names.size == names.size
-      'has different supplier sample names in Sequencescape'
-    else
-      "has #{samples(names.size)} in Sequencescape, " \
-        "not #{samples(payload_names.size)}"
-    end
-  end
-
-  def samples(count)
-    "#{count} #{'sample'.pluralize(count)}"
   end
 
   def describe(labware)

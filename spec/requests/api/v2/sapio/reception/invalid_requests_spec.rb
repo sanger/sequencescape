@@ -97,6 +97,31 @@ describe 'Sapio reception of invalid requests',
     end
   end
 
+  # Sample rejects the Sanger sample ID as its name only when reception
+  # creates it, after the labware: the coordinator undoes the labware
+  context 'with a Sanger sample ID that Sample rejects as a name' do
+    let!(:operation) do
+      post_and_process(reception_request(plate('SAPIO-PLATE-1',
+                                               'A1' => sample('SAPIO 1'))))
+    end
+
+    it 'fails the reception' do
+      expect(operation.reload.status).to eq('reception_failed')
+    end
+
+    it 'records the error, with its pointer' do
+      name_format = I18n.t('samples.name_format')
+      expect(operation.reload.error_details).to eq(
+        reception_error("#{sample_pointer}/sanger_sample_id",
+                        "sanger_sample_id #{name_format}")
+      )
+    end
+
+    it 'creates nothing, not even the labware made before the sample' do
+      expect([Labware.count, Sample.count]).to eq([0, 0])
+    end
+  end
+
   context 'with a sample whose UUID Sequencescape already uses' do
     let(:existing_sample) { create(:sample) }
     let!(:operation) do

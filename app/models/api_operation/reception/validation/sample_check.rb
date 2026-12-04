@@ -19,11 +19,6 @@ class ApiOperation::Reception::Validation::SampleCheck <
   SAMPLE_FIELDS =
     %i[sanger_sample_id supplier_sample_name study_uuid genome_size].freeze
 
-  # The fields that give a sample's tags, in any scheme
-  TAG_FIELDS =
-    ApiOperation::Reception::Validation::TagCheck::SCHEMES
-      .flat_map { it::FIELDS }.freeze
-
   # (see ApiOperation::Reception::Validation::Check#errors)
   def errors
     return [] if input.new_samples.empty?
@@ -99,7 +94,7 @@ class ApiOperation::Reception::Validation::SampleCheck <
   end
 
   def tagged?(sample)
-    sample.fields.keys.intersect?(TAG_FIELDS)
+    ApiOperation::Reception::Tags.tagged?(sample)
   end
 
   # An error for each sample whose Sanger sample ID is another's
