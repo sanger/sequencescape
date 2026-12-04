@@ -1,0 +1,26 @@
+# y26-325
+Limber-Htp - AmpSeqQC:
+  name: "Limber-Htp - AmpSeqQC"
+  submission_class_name: "LinearSubmission"
+  related_records:
+    product_line_name: Illumina-HTP
+    product_catalogue_name: AQC
+    request_type_keys: ["limber_ampseqqc"]
+
+Limber-Htp - AmpSeqQC - Element Aviti sequencing:
+  name: "Limber-Htp - AmpSeqQC - Element Aviti sequencing"
+  submission_class_name: "LinearSubmission"
+  related_records:
+    order_role: AQC
+    product_line_name: Short Read
+    product_catalogue_name: AQC
+    request_type_keys: ["limber_ampseqqc", "limber_multiplexing", "element_aviti_sequencing"]
+
+Limber-Htp - AmpSeqQC - NovaSeq 6000 paired end sequencing:
+  name: "Limber-Htp - AmpSeqQC - NovaSeq 6000 paired end sequencing"
+  submission_class_name: "LinearSubmission"
+  related_records:
+    order_role: AQC
+    product_line_name: Short Read
+    product_catalogue_name: AQC
+    request_type_keys: ["limber_ampseqqc", "limber_multiplexing", "illumina_htp_novaseq_6000_paired_end_sequencing"]
