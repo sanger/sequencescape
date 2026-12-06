@@ -236,7 +236,8 @@ GEM
       actionpack (>= 7.2.0)
     globalid (1.4.0)
       activesupport (>= 6.1)
-    haml (7.2.0)
+    haml (7.5.2)
+      prism (>= 1.1.0)
       temple (>= 0.8.2)
       thor
       tilt
@@ -594,11 +595,11 @@ GEM
       syntax_tree (>= 2.0.1)
     syslog (0.4.0)
       logger
-    temple (0.10.4)
-    test-prof (1.6.4)
+    temple (0.10.7)
+    test-prof (1.7.0)
       logger
     thor (1.5.0)
-    tilt (2.7.0)
+    tilt (2.10.0)
     timecop (0.9.11)
     timeout (0.6.1)
     traceroute (0.8.1)
