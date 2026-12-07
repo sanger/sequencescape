@@ -21,8 +21,7 @@ module ApiOperation::Reception::Tags
   ].freeze
 
   # @param sample [ApiOperation::Reception::Payload::PayloadSample]
-  # @return [Array<Class>] the schemes whose fields the sample gives: one,
-  #   none, or more than one, which Validation::TagCheck reports
+  # @return [Array<Class>] the schemes whose fields the sample gives
   def self.schemes_of(sample)
     SCHEMES.select { sample.fields.keys.intersect?(it::FIELDS) }
   end

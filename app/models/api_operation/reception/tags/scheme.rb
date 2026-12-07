@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-# A way a payload sample can give its tags, by a set of fields (FIELDS),
-# named NAME in messages. A scheme is given the samples that give their tags
-# its way, and the Input, and checks them. Schemes without rules of their own
-# find no problems. For each sample, a scheme also gives the oligos of its
-# aliquots' tags, to compare tags (Validation::TagCheck).
+# A way a payload sample can give its tags, by a set of fields (FIELDS). A
+# scheme is given the samples that give their tags its way, and the Input,
+# and checks them. Schemes without rules of their own find no problems. For
+# each sample, a scheme also gives the oligos of its aliquots' tags, to
+# compare tags (Validation::TagCheck).
 class ApiOperation::Reception::Tags::Scheme
   # @param samples [Array<ApiOperation::Reception::Payload::PayloadSample>]
   #   the samples that give their tags this way

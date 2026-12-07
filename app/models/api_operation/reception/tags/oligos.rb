@@ -8,9 +8,6 @@ class ApiOperation::Reception::Tags::Oligos <
   # The payload fields of this scheme
   FIELDS = %w[i7 i5].freeze
 
-  # How this scheme is named in messages
-  NAME = 'i7/i5'
-
   # Only the letters A, C, G, T and N, in either case
   OLIGO = /\A[acgtn]+\z/i
 

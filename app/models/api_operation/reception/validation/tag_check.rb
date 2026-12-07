@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
 # Checks the tags of the samples in the new labware. A sample gives its tags
-# in one of several ways (schemes, in Tags::SCHEMES), each by its own
-# fields, or gives none. A sample that gives fields of more than one scheme
-# is a problem, and its tags aren't checked further. Each scheme then checks
-# the samples that give their tags its way.
+# in a way (a scheme, in Tags::SCHEMES) by its fields, or gives none. Each
+# scheme checks the samples that give their tags its way.
 #
 # The fields of other ways of giving tags that the schema still has
 # (Tags::REJECTED_FIELDS) are a problem in any sample, known labware's
@@ -24,8 +22,7 @@ class ApiOperation::Reception::Validation::TagCheck <
     @errors ||=
       begin
         tag_errors =
-          rejected_field_errors + mixed_scheme_errors +
-          schemes.values.flat_map(&:errors)
+          rejected_field_errors + schemes.values.flat_map(&:errors)
         tag_errors + clash_errors(tag_errors)
       end
   end
@@ -52,18 +49,6 @@ class ApiOperation::Reception::Validation::TagCheck <
       ApiOperation::Reception::Tags.schemes_for(input.new_samples, input)
   end
 
-  # An error for each sample that gives fields of more than one scheme
-  def mixed_scheme_errors
-    input.new_samples.filter_map do |sample|
-      schemes = schemes_of(sample)
-      next unless schemes.many?
-
-      error(sample.pointer,
-            "Sample #{sample.sanger_sample_id} gives its tags in more than " \
-            "one way: #{schemes.map { it::NAME }.to_sentence}")
-    end
-  end
-
   # An error for each clash, in the new receptacles without tag problems
   def clash_errors(tag_errors)
     pointers = tag_errors.pluck(:pointer)
@@ -81,7 +66,8 @@ class ApiOperation::Reception::Validation::TagCheck <
         next unless aliquots.many?
 
         error(receptacle.pointer,
-              clash_detail(pair, aliquots.map(&:last).uniq))
+              "The same tags (#{describe_tags(pair)}) are given for " \
+              "#{aliquots.map(&:last).to_sentence}")
       end
   end
 
@@ -100,16 +86,6 @@ class ApiOperation::Reception::Validation::TagCheck <
   def oligos_of(sample)
     scheme = schemes_of(sample).first
     scheme ? schemes.fetch(scheme).oligos(sample) : []
-  end
-
-  def clash_detail(pair, sample_pointers)
-    tags = describe_tags(pair)
-    if sample_pointers.one?
-      "The same tags (#{tags}) are given more than once for " \
-        "#{sample_pointers.first}"
-    else
-      "The same tags (#{tags}) are given for #{sample_pointers.to_sentence}"
-    end
   end
 
   # The pair's oligos, named by tag: "i7 ACGT, i5 TTGA"
