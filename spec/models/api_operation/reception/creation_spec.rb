@@ -104,7 +104,7 @@ RSpec.describe ApiOperation::Reception::Creation do
 
   context 'with a tube of a sample with tags' do
     let(:labware) do
-      [tube('SAPIO-1', sample(tag_group: 'Group', tag_index: 1))]
+      [tube('SAPIO-1', sample(i7: 'ACGT'))]
     end
 
     it 'creates a Standard library tube' do
@@ -448,76 +448,29 @@ RSpec.describe ApiOperation::Reception::Creation do
       end
     end
 
-    context 'with a sample with a tag group and index' do
-      let(:tag_group) { create(:tag_group_with_tags, tag_count: 2) }
+    context 'with a sample with an i7 oligo in a tube' do
       let(:labware) do
-        [tube('SAPIO-1', sample(sanger_sample_id: 'SAMPLE-1',
-                                tag_group: tag_group.name, tag_index: 2))]
+        [tube('SAPIO-1', sample(sanger_sample_id: 'SAMPLE-1', i7: 'ACGT'))]
       end
 
-      it 'gives its aliquot the tag, with the tube as its library' do
+      it 'gives its aliquot the tag and no tag 2, with the tube as library' do
         expect(created_sample.aliquots.sole).to have_attributes(
-          tag: tag_group.tags.find_by(map_id: 2), tag2: nil,
+          tag: have_attributes(oligo: 'ACGT'), tag2: nil,
           library: created.receptacle, tag_depth: 1
         )
       end
     end
 
     context 'with samples with tags in one tube' do
-      let(:tag_group) { create(:tag_group_with_tags, tag_count: 2) }
       let(:labware) do
-        [tube('SAPIO-1',
-              sample(sanger_sample_id: 'SAMPLE-1',
-                     tag_group: tag_group.name, tag_index: 1),
-              sample(sanger_sample_id: 'SAMPLE-2',
-                     tag_group: tag_group.name, tag_index: 2))]
+        [tube('SAPIO-1', sample(sanger_sample_id: 'SAMPLE-1', i7: 'AAAA'),
+              sample(sanger_sample_id: 'SAMPLE-2', i7: 'CCCC'))]
       end
 
       it 'gives each aliquot its tag and the default tag depth' do
         expect(created.receptacle.aliquots.map do |aliquot|
-          [aliquot.tag.map_id, aliquot.tag_depth]
-        end).to contain_exactly([1, 1], [2, 1])
-      end
-    end
-
-    context 'with a sample with a dual index well' do
-      let(:tag_set) do
-        create(:tag_set, tag_group: create(:tag_group_with_tags, tag_count: 2),
-                         tag2_group: create(:tag_group_with_tags, tag_count: 2))
-      end
-      let(:labware) do
-        [plate('SAPIO-1', sample(sanger_sample_id: 'SAMPLE-1',
-                                 dual_index_tag_set: tag_set.name,
-                                 dual_index_tag_well: 'B1'))]
-      end
-
-      it 'gives its aliquot both tags of the well' do
-        expect(created_sample.aliquots.sole).to have_attributes(
-          tag: tag_set.tag_group.tags.find_by(map_id: 2),
-          tag2: tag_set.tag2_group.tags.find_by(map_id: 2), tag_depth: 1
-        )
-      end
-    end
-
-    context 'with a sample with a Chromium well' do
-      let(:chromium) { ApiOperation::Reception::Tags::Chromium }
-      let(:tag_group) do
-        create(:tag_group_with_tags,
-               tag_count: 2 * chromium::TAGS_PER_WELL,
-               adapter_type: create(:adapter_type, name: 'Chromium'))
-      end
-      let(:tag_set) { create(:tag_set, tag_group: tag_group, tag2_group: nil) }
-      let(:labware) do
-        [plate('SAPIO-1', sample(sanger_sample_id: 'SAMPLE-1',
-                                 chromium_tag_group: tag_set.name,
-                                 chromium_tag_well: 'B1'))]
-      end
-
-      it 'gives it an aliquot for each tag of the well, in its well' do
-        expect(created_sample.aliquots.map do |aliquot|
-          [aliquot.tag.map_id, aliquot.tag2, aliquot.receptacle.map_description,
-           aliquot.tag_depth]
-        end).to match_array(chromium.map_ids(2).map { [it, nil, 'A1', 1] })
+          [aliquot.tag.oligo, aliquot.tag_depth]
+        end).to contain_exactly(['AAAA', 1], ['CCCC', 1])
       end
     end
 

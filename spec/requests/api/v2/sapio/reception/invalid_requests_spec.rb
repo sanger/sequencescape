@@ -147,11 +147,10 @@ describe 'Sapio reception of invalid requests',
     end
   end
 
-  context 'with a tag index that its tag group does not have' do
-    let(:tag_group) { create(:tag_group_with_tags, tag_count: 2) }
+  # Schema version 1 has the field, so the endpoint accepts the request
+  context 'with a tag given by tag group, not as an oligo' do
     let!(:operation) do
-      payload_sample = sample('SAPIO-1-1', tag_group: tag_group.name,
-                                           tag_index: 3)
+      payload_sample = sample('SAPIO-1-1', tag_group: 'Tag group 1')
       post_and_process(reception_request(plate('SAPIO-PLATE-1',
                                                'A1' => payload_sample)))
     end
@@ -162,9 +161,9 @@ describe 'Sapio reception of invalid requests',
 
     it 'records the error, with its pointer' do
       expect(operation.reload.error_details).to eq(
-        reception_error("#{sample_pointer}/tag_index",
-                        "Tag group #{tag_group.name} has no tag with index " \
-                        '3 (used by 1 sample)')
+        reception_error("#{sample_pointer}/tag_group",
+                        'tag_group is not accepted: tags are given as i7 ' \
+                        'and i5 oligos')
       )
     end
 

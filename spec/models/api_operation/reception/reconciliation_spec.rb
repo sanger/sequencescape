@@ -219,23 +219,21 @@ RSpec.describe ApiOperation::Reception::Reconciliation do
       end
     end
 
-    # As a Chromium sample has an aliquot for each of its well's tags: here,
-    # one sample given with each tag of a group
+    # As a Chromium sample has an aliquot for each of its tags: here, one
+    # sample given once for each of three oligos
     context 'when a well holds one sample in several aliquots' do
-      let(:tag_group) { create(:tag_group_with_tags, tag_count: 3) }
+      let(:tags) { %w[AAAA CCCC GGGG].map { create(:tag, oligo: it) } }
       let(:contents) do
         uuid = SecureRandom.uuid
         contents_of(plate).merge(
-          'A1' => tag_group.tags.map do |tag|
-            { supplier_sample_name: 'Supplier A1', uuid: uuid,
-              tag_group: tag_group.name, tag_index: tag.map_id }
+          'A1' => tags.map do |tag|
+            { supplier_sample_name: 'Supplier A1', uuid: uuid, i7: tag.oligo }
           end
         )
       end
 
       before do
         aliquot = plate.wells.located_at('A1').first.aliquots.first
-        tags = tag_group.tags.to_a
         aliquot.update!(tag: tags.first)
         tags.drop(1).each do |tag|
           create(:aliquot, receptacle: aliquot.receptacle,
@@ -286,18 +284,6 @@ RSpec.describe ApiOperation::Reception::Reconciliation do
       end
 
       context 'when the payload gives no tags' do
-        it 'reports the well' do
-          expect(reconciliation.errors.sole[:detail])
-            .to end_with('has different tags in Sequencescape')
-        end
-      end
-
-      context 'when the payload names a tag group Sequencescape lacks' do
-        let(:a1_sample) do
-          { supplier_sample_name: 'Supplier A1', tag_group: 'Unknown',
-            tag_index: 1 }
-        end
-
         it 'reports the well' do
           expect(reconciliation.errors.sole[:detail])
             .to end_with('has different tags in Sequencescape')

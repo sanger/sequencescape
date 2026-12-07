@@ -91,54 +91,6 @@ describe 'Sapio reception of existing labware',
     it_behaves_like 'tagged labware sent again'
   end
 
-  context 'with tags from a tag group' do
-    let(:tag_group) { create(:tag_group_with_tags, tag_count: 3) }
-    let(:payload_samples_by_well) do
-      { 'A1' => sample('SAPIO-1-1', tag_group: tag_group.name, tag_index: 1),
-        'B1' => sample('SAPIO-1-2', tag_group: tag_group.name, tag_index: 2) }
-    end
-    let(:other_tags) { { tag_index: 3 } }
-
-    it_behaves_like 'tagged labware sent again'
-  end
-
-  # A Chromium library has an aliquot for each tag of its kit well
-  context 'with Chromium tags' do
-    let(:tag_set) do
-      chromium = ApiOperation::Reception::Tags::Chromium
-      tag_group =
-        create(:tag_group_with_tags,
-               tag_count: 3 * chromium::TAGS_PER_WELL,
-               adapter_type: create(:adapter_type, name: 'Chromium'))
-      create(:tag_set, tag_group: tag_group, tag2_group: nil)
-    end
-    let(:payload_samples_by_well) do
-      { 'A1' => sample('SAPIO-1-1', chromium_tag_group: tag_set.name,
-                                    chromium_tag_well: 'A1'),
-        'B1' => sample('SAPIO-1-2', chromium_tag_group: tag_set.name,
-                                    chromium_tag_well: 'B1') }
-    end
-    let(:other_tags) { { chromium_tag_well: 'C1' } }
-
-    it_behaves_like 'tagged labware sent again'
-  end
-
-  context 'with a dual index tag set' do
-    let(:tag_set) do
-      create(:tag_set, tag_group: create(:tag_group_with_tags, tag_count: 3),
-                       tag2_group: create(:tag_group_with_tags, tag_count: 3))
-    end
-    let(:payload_samples_by_well) do
-      { 'A1' => sample('SAPIO-1-1', dual_index_tag_set: tag_set.name,
-                                    dual_index_tag_well: 'A1'),
-        'B1' => sample('SAPIO-1-2', dual_index_tag_set: tag_set.name,
-                                    dual_index_tag_well: 'B1') }
-    end
-    let(:other_tags) { { dual_index_tag_well: 'C1' } }
-
-    it_behaves_like 'tagged labware sent again'
-  end
-
   # Sequencescape keeps the Bioscan supplier name, which the request gives
   # beside the supplier sample name
   context 'with Bioscan samples sent again' do

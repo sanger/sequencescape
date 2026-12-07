@@ -6,14 +6,11 @@
 # samples have tags, an aliquot's library is its receptacle, as library
 # manifests set it.
 #
-# A sample with tags gets an aliquot for each tag pair its scheme gives
-# (Tags::Scheme#tag_ids), with those tags: one for a tag group and index, or
-# a dual index well, and one for each tag of a Chromium well, as
-# Tag#multitag! gives. A sample giving i7/i5 oligos gets one aliquot, with
-# their tags from the Magic Tag Group (OligoTagFactory). Samples without tags
-# that share a receptacle (a pool) get tag depths by their positions among
-# the receptacle's samples, counting from the aliquots table's default tag
-# depth (1, 2, 3 ...), so their aliquots can be told apart.
+# A sample giving i7/i5 oligos gets one aliquot, with their tags from the
+# Magic Tag Group (OligoTagFactory). Samples without tags that share a
+# receptacle (a pool) get tag depths by their positions among the
+# receptacle's samples, counting from the aliquots table's default tag depth
+# (1, 2, 3 ...), so their aliquots can be told apart.
 class ApiOperation::Reception::Creation::AliquotFactory
   # The fields of tags given as oligos: i7 for the tag, i5 for tag 2
   OLIGO_FIELDS = ApiOperation::Reception::Tags::Oligos::FIELDS
@@ -66,36 +63,17 @@ class ApiOperation::Reception::Creation::AliquotFactory
     end
   end
 
-  # The [tag_id, tag2_id] pair of each of the sample's aliquots: one aliquot
-  # without tags for a sample without tags
+  # The [tag_id, tag2_id] pair of the sample's one aliquot: the tags of its
+  # i7 and i5 oligos, with nil for an oligo it doesn't give
   def tag_id_pairs(payload_sample)
-    fields = payload_sample.fields
-    return [[nil, nil]] unless tagged?(payload_sample)
-    return oligo_tag_id_pairs(fields) if fields.keys.intersect?(OLIGO_FIELDS)
-
-    scheme = ApiOperation::Reception::Tags.schemes_of(payload_sample).first
-    schemes.fetch(scheme).tag_ids(payload_sample)
-  end
-
-  # The tags of the i7 and i5 oligos, for the sample's one aliquot
-  def oligo_tag_id_pairs(fields)
-    [fields.values_at(*OLIGO_FIELDS).map { it && oligo_tag_id(it) }]
+    oligos = payload_sample.fields.values_at(*OLIGO_FIELDS)
+    [oligos.map { it && oligo_tag_id(it) }]
   end
 
   def oligo_tag_id(oligo)
     @oligo_tags ||= ApiOperation::Reception::Creation::OligoTagFactory
       .new(field_values(*OLIGO_FIELDS))
     @oligo_tags.tag_id(oligo)
-  end
-
-  # Each scheme, given the new samples that give their tags its way
-  def schemes
-    @schemes ||= begin
-      new_labware = @labware.keys
-      input = ApiOperation::Reception::Validation::Input.build(new_labware,
-                                                               new_labware)
-      ApiOperation::Reception::Tags.schemes_for(input.new_samples, input)
-    end
   end
 
   def aliquot_attributes(payload_sample)

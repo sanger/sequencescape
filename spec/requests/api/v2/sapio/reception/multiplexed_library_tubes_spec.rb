@@ -68,20 +68,16 @@ describe 'Sapio reception of multiplexed library tubes',
   end
 
   # As from a multiplexed library tube manifest: libraries in one tube, each
-  # with a tag and a tag 2 from tag groups by index, a library type and
-  # insert sizes
-  context 'with a tube of libraries with tags from tag groups' do
-    let(:tag_group) { create(:tag_group_with_tags, tag_count: 3) }
-    let(:tag2_group) { create(:tag_group_with_tags, tag_count: 3) }
+  # with an i7 and an i5 oligo, a library type and insert sizes
+  context 'with a tube of libraries with library fields' do
     let(:library_type) { create(:library_type) }
     let(:payload_libraries) do
-      (1..3).map do |index|
-        sample("SAPIO-1-#{index}",
-               tag_group: tag_group.name, tag_index: index,
-               tag2_group: tag2_group.name, tag2_index: index,
-               library_type: library_type.name,
-               insert_size_from: 100, insert_size_to: 200)
-      end
+      [%w[SAPIO-1-1 ACGTACGT TTGGCCAA], %w[SAPIO-1-2 CATGCATG AACCGGTT]]
+        .map do |sanger_sample_id, i7, i5|
+          sample(sanger_sample_id, i7: i7, i5: i5,
+                                   library_type: library_type.name,
+                                   insert_size_from: 100, insert_size_to: 200)
+        end
     end
     let!(:operation) do
       post_and_process(reception_request(tube('SAPIO-TUBE-1',
@@ -95,13 +91,11 @@ describe 'Sapio reception of multiplexed library tubes',
 
     it 'gives each library its tags, library type and insert sizes' do
       expect(received_tube.aliquots.map do |aliquot|
-        [aliquot.sample.sanger_sample_id, aliquot.tag, aliquot.tag2,
-         aliquot.library_type, aliquot.insert_size_from,
+        [aliquot.sample.sanger_sample_id, aliquot.tag.oligo,
+         aliquot.tag2.oligo, aliquot.library_type, aliquot.insert_size_from,
          aliquot.insert_size_to]
       end).to match_array(payload_libraries.map do |library|
-        [library[:sanger_sample_id],
-         tag_group.tags.find_by(map_id: library[:tag_index]),
-         tag2_group.tags.find_by(map_id: library[:tag2_index]),
+        [library[:sanger_sample_id], library[:i7], library[:i5],
          library_type.name, 100, 200]
       end)
     end

@@ -6,6 +6,11 @@
 # is a problem, and its tags aren't checked further. Each scheme then checks
 # the samples that give their tags its way.
 #
+# The fields of other ways of giving tags that the schema still has
+# (Tags::REJECTED_FIELDS) are a problem in any sample, known labware's
+# included, so a request that gives them fails rather than reception
+# ignoring its tags.
+#
 # Then, in each new receptacle, the aliquots with tags must have different
 # tags, as the multiplexed library tube manifest checks: the oligos of their
 # i7 and i5 tags are compared, ignoring case, not the tag records, as
@@ -19,12 +24,27 @@ class ApiOperation::Reception::Validation::TagCheck <
     @errors ||=
       begin
         tag_errors =
-          mixed_scheme_errors + schemes.values.flat_map(&:errors)
+          rejected_field_errors + mixed_scheme_errors +
+          schemes.values.flat_map(&:errors)
         tag_errors + clash_errors(tag_errors)
       end
   end
 
   private
+
+  # An error for each field, in any sample, that gives tags a way reception
+  # doesn't accept
+  def rejected_field_errors
+    input.payload_labware.flat_map(&:receptacles).flat_map(&:samples)
+      .flat_map do |sample|
+        (sample.fields.keys & ApiOperation::Reception::Tags::REJECTED_FIELDS)
+          .map do |field|
+            error("#{sample.pointer}/#{field}",
+                  "#{field} is not accepted: tags are given as i7 and i5 " \
+                  'oligos')
+          end
+      end
+  end
 
   # Each scheme, given the samples that give their tags its way
   def schemes

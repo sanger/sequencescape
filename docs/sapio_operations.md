@@ -331,9 +331,8 @@ Known labware must be the same as in Sequencescape:
   however many aliquots it has (a Chromium library has one for each of its
   tags). Its supplier name is the one it gets: `bioscan_supplier_name` if
   the request gives one, otherwise `supplier_sample_name`. Tags are compared
-  by their i7 and i5 oligos, ignoring case, however the request gives them;
-  tags Sequencescape can't find count as different. A well the request
-  doesn't list counts as empty.
+  by their i7 and i5 oligos, ignoring case. A well the request doesn't list
+  counts as empty.
 
 Known labware that is the same is left as it is. Reception doesn't check,
 change or add to it, or its samples, and doesn't store the request's UUIDs
@@ -355,7 +354,7 @@ request, so its error points at the labware.
 
 Reception checks the new labware and its samples before it creates
 anything, and reports every problem it finds. A name Sequencescape doesn't
-have, such as an unknown study or tag group, is reported once, at the
+have, such as an unknown study or library type, is reported once, at the
 first sample that uses it, with how many samples do: one wrong value in a
 large request gives one error.
 
@@ -384,21 +383,14 @@ specialised field checks them (`SequencescapeExcel::SpecialisedField`,
 `SampleManifestExcel::Tags::Validator`). Rules marked \* are reception's
 own: a manifest has one column for each, so they can't contradict.
 
-| Fields                                               | Rule                                                                                                                                                                           | Manifest rule                                    |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `reference_genome`                                   | An existing reference genome, ignoring case                                                                                                                                    | `ReferenceGenome`                                |
-| `library_type`, `library_type_long_read`             | An existing library type, ignoring case; the same when both are given\*                                                                                                        | `LibraryType`                                    |
-| `primer_panel`                                       | An existing primer panel, ignoring case                                                                                                                                        | `PrimerPanel`                                    |
-| `insert_size_from`, `insert_size_to`                 | Whole numbers of at least 1 (the schema checks this); from is at most to when both are given\*                                                                                 | `InsertSizeFrom`, `InsertSizeTo`                 |
-| `control_type`, `bioscan_control_type`               | The same when both are given\*                                                                                                                                                 | `ControlType`, `BioscanControlType`              |
-| `i7`, `i5`                                           | Only A, C, G, T or N, in either case, and at most 30 characters                                                                                                                | `Formatting`                                     |
-| `tag_group`, `tag_index`, `tag2_group`, `tag2_index` | A group needs its index, and an index its group; the group exists, ignoring case, and has a tag at the index                                                                   | `TagGroup`, `TagIndex`, `Tag2Group`, `Tag2Index` |
-| `dual_index_tag_set`, `dual_index_tag_well`          | A visible dual index tag set; a well of its plate, A1 to H12 (A01 is read as A1), whose position by column gives both tags, which exist; the receptacle holds only that sample | `DualIndexTagSet`, `DualIndexTagWell`            |
-| `chromium_tag_group`, `chromium_tag_well`            | A visible single-index Chromium tag set; a well of its kit plate, A1 to H12, whose 4 tags exist; the receptacle holds only that sample                                         | `ChromiumTagGroup`, `ChromiumTagWell`            |
-
-For dual index and Chromium wells, reception is stricter than the
-manifest: a well that isn't on the plate, such as I1 or A13, is an error,
-where the manifest reads some such wells as another well.
+| Fields                                   | Rule                                                                                           | Manifest rule                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `reference_genome`                       | An existing reference genome, ignoring case                                                    | `ReferenceGenome`                   |
+| `library_type`, `library_type_long_read` | An existing library type, ignoring case; the same when both are given\*                        | `LibraryType`                       |
+| `primer_panel`                           | An existing primer panel, ignoring case                                                        | `PrimerPanel`                       |
+| `insert_size_from`, `insert_size_to`     | Whole numbers of at least 1 (the schema checks this); from is at most to when both are given\* | `InsertSizeFrom`, `InsertSizeTo`    |
+| `control_type`, `bioscan_control_type`   | The same when both are given\*                                                                 | `ControlType`, `BioscanControlType` |
+| `i7`, `i5`                               | Only A, C, G, T or N, in either case, and at most 30 characters                                | `Formatting`                        |
 
 Unlike the manifest, reception doesn't check the Bioscan controls' naming
 and well conventions (`BioscanControlType`): a supplier name beginning with
@@ -408,9 +400,11 @@ created.
 
 **Tags:**
 
-- A sample gives its tags one way only: as `i7` and `i5`, as tag groups
-  and indexes, as a dual index tag set and well, as a Chromium tag set and
-  well, or not at all.
+- Tags are given as oligos, in `i7` and `i5`. The fields schema version 1
+  also has for other ways of giving tags are errors, in any sample, known
+  labware's included: `tag_group`, `tag_index`, `tag2_group`,
+  `tag2_index`, `dual_index_tag_set`, `dual_index_tag_well`,
+  `chromium_tag_group` and `chromium_tag_well`.
 - In a new receptacle, samples with tags have different tags: their i7 and
   i5 oligos are compared, ignoring case, as the multiplexed library tube
   manifest compares them (`Uniqueness`). Different tag records can have
@@ -431,8 +425,7 @@ checks, then the models' rules.
 ### What reception creates
 
 **Labware.** Each new labware gets a stock purpose, chosen by whether its
-samples have tags, given in any of the ways above. Library type and insert
-sizes don't decide it.
+samples have tags. Library type and insert sizes don't decide it.
 
 | Request                               | Purpose               | Example                                               |
 | ------------------------------------- | --------------------- | ----------------------------------------------------- |
@@ -469,16 +462,9 @@ sample manifests keep them.
 
 **Aliquots.** Each sample gets an aliquot in each receptacle that lists it,
 with its study, and the library type (under Sequencescape's own name),
-insert sizes and primer panel it gives. Its tags, as sample manifests set
-them:
-
-- a tag group and index, and tag 2's if given: one aliquot with the tag,
-  and tag 2;
-- a dual index tag set and well: one aliquot with the well's two tags;
-- a Chromium tag set and well: four aliquots, one for each of the well's
-  tags;
-- `i7` and `i5`: one aliquot, with tags found or created in the Magic Tag
-  Group by their oligos.
+insert sizes and primer panel it gives. Its `i7` and `i5` oligos are its
+tag and tag 2, found or created in the Magic Tag Group by their oligos, as
+sample manifests set them.
 
 On labware whose samples have tags, each aliquot's library is its
 receptacle, as library manifests set it, so the samples in a received

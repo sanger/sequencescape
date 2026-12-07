@@ -5,19 +5,14 @@
 # supplier names and the same tags. Each sample counts once, however many
 # aliquots it has (a Chromium sample has one for each tag), and its supplier
 # name is the one it gets (PayloadSample#supplier_name). Tags are compared by
-# their oligos, ignoring case, as the tag clash check compares them; tags the
-# payload gives but Sequencescape can't find count as different. A well the
-# payload doesn't list counts as empty.
+# their oligos, ignoring case, as the tag clash check compares them. A well
+# the payload doesn't list counts as empty.
 class ApiOperation::Reception::Reconciliation::Contents
   # Loaded with the known labware, to compare their contents
   CONTENTS = {
     receptacles: [:map,
                   { aliquots: [{ sample: :sample_metadata }, :tag, :tag2] }]
   }.freeze
-
-  # The tags of a payload sample whose tags Sequencescape can't find: never
-  # the same as any aliquot's
-  UNKNOWN_TAGS = [%w[? ?]].freeze
 
   # Loads the known labware's contents, to compare them in #conflicts
   #
@@ -84,14 +79,10 @@ class ApiOperation::Reception::Reconciliation::Contents
   # pair without tags for a sample without tags
   def oligos(sample)
     scheme = ApiOperation::Reception::Tags.schemes_of(sample).first
-    return [[nil, nil]] unless scheme
-
-    pairs = schemes.fetch(scheme).oligos(sample)
-    pairs.flatten.compact.empty? ? UNKNOWN_TAGS : pairs
+    scheme ? schemes.fetch(scheme).oligos(sample) : [[nil, nil]]
   end
 
-  # Each scheme, given the known labware's samples, for their oligos. Their
-  # tags aren't checked, so a tag that can't be found gives no oligo.
+  # Each scheme, given the known labware's samples, for their oligos
   def schemes
     @schemes ||= ApiOperation::Reception::Tags.schemes_for(
       @matched.keys.flat_map(&:receptacles).flat_map(&:samples), nil

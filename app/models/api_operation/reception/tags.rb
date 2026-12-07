@@ -6,10 +6,19 @@
 # whether a sample has tags.
 module ApiOperation::Reception::Tags
   # The ways a sample can give its tags
-  SCHEMES = [Oligos, TagGroups, Chromium, DualIndex].freeze
+  SCHEMES = [Oligos].freeze
 
   # The fields that give a sample's tags, in any scheme
   FIELDS = SCHEMES.flat_map { it::FIELDS }.freeze
+
+  # Fields of the work order schema's version 1 that give tags by tag group
+  # and index, dual index tag set and well, or Chromium tag set and well.
+  # Reception doesn't accept them: Sapio gives tags as oligos.
+  REJECTED_FIELDS = %w[
+    tag_group tag_index tag2_group tag2_index
+    dual_index_tag_set dual_index_tag_well
+    chromium_tag_group chromium_tag_well
+  ].freeze
 
   # @param sample [ApiOperation::Reception::Payload::PayloadSample]
   # @return [Array<Class>] the schemes whose fields the sample gives: one,
