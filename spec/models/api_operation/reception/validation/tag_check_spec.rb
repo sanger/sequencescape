@@ -173,6 +173,17 @@ RSpec.describe ApiOperation::Reception::Validation::TagCheck do
       end
     end
 
+    context 'with the same i7 oligo, without i5, in a receptacle' do
+      let(:labware) do
+        [plate_with([entry(0, 0, i7: 'ACGT'), entry(0, 1, i7: 'ACGT')])]
+      end
+
+      it 'names only the i7 in the clash' do
+        expect(check.errors.sole[:detail])
+          .to start_with('The same tags (i7 ACGT) are given for')
+      end
+    end
+
     context 'with the same tags in different receptacles' do
       let(:labware) do
         [plate_with([entry(0, 0, i7: 'ACGT')], [entry(1, 0, i7: 'ACGT')])]
