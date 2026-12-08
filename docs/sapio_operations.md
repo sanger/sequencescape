@@ -405,6 +405,10 @@ created.
   labware's included: `tag_group`, `tag_index`, `tag2_group`,
   `tag2_index`, `dual_index_tag_set`, `dual_index_tag_well`,
   `chromium_tag_group` and `chromium_tag_well`.
+- Chromium libraries, with four tags each, can't be received with schema
+  version 1, which has fields for two oligos only
+  ([Y26-355](https://github.com/sanger/sequencescape/issues/6262) adds
+  `tag1` to `tag4`).
 - In a new receptacle, samples with tags have different tags: their i7 and
   i5 oligos are compared, ignoring case, as the multiplexed library tube
   manifest compares them (`Uniqueness`). Different tag records can have
