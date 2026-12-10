@@ -159,6 +159,43 @@ RSpec.describe ExportPoolXpToTractionJob do
       end
     end
 
+    context 'when the registry needs basic auth' do
+      around { |example| configatron.temp { example.run } }
+
+      let(:registry_url) { "http://test-redpanda/subjects/#{schema_subject}/versions/#{schema_version}" }
+
+      before do
+        configatron.amqp.schemas.username = 'user'
+        configatron.amqp.schemas.password = 'secret'
+        stub_request(:get, registry_url).with(basic_auth: %w[user secret]).to_return(
+          status: 200,
+          body: '{"schema": "{the_schema}"}'
+        )
+      end
+
+      it 'sends the username and password' do
+        expect(export_job.get_message_schema(schema_subject, schema_version)).to eq('{the_schema}')
+      end
+    end
+
+    context 'when no registry username is set' do
+      around { |example| configatron.temp { example.run } }
+
+      before do
+        configatron.amqp.schemas.username = nil
+        configatron.amqp.schemas.password = nil
+        stub_request(:get, "http://test-redpanda/subjects/#{schema_subject}/versions/#{schema_version}").to_return(
+          status: 200,
+          body: '{"schema": "{the_schema}"}'
+        )
+      end
+
+      it 'sends no authorization header' do
+        export_job.get_message_schema(schema_subject, schema_version)
+        expect(a_request(:get, /test-redpanda/).with { |req| req.headers.key?('Authorization') }).not_to have_been_made
+      end
+    end
+
     context 'when the schema cannot be fetched' do
       before do
         # Mock HTTP requests to the schema registry
