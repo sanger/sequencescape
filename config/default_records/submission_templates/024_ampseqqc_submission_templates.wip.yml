@@ -1,0 +1,10 @@
+# y26-325
+Limber-Htp - AmpSeqQC - Element Aviti sequencing - Automated:
+  name: "Limber-Htp - AmpSeqQC - Element Aviti sequencing - Automated"
+  submission_class_name: "LinearSubmission"
+  automated: true
+  related_records:
+    order_role: AQC
+    product_line_name: Short Read
+    product_catalogue_name: AQC
+    request_type_keys: ["limber_ampseqqc", "limber_multiplexing", "element_aviti_sequencing"]

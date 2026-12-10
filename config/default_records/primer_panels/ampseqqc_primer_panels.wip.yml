@@ -1,0 +1,9 @@
+LGC_geno96:
+  snp_count: 20
+  programs:
+    pcr 1:
+      name:
+      duration: "60"
+    pcr 2:
+      name:
+      duration: "60"
