@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 namespace :eseq_flowcell do
-  desc 'Rebroadcast eseq_flowcell messages with the goal to repopulate the eseq_flowcell table with the loading_concentration values'
+  desc 'Rebroadcast eseq_flowcell messages with the goal to populate loading_concentration values'
   task rebroadcast_eseq_flowcell_messages: :environment do
     pipeline = Pipeline.find_by!(name: 'Element Aviti')
     batches = Batch.where(pipeline_id: pipeline.id)
