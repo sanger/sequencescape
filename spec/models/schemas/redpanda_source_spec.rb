@@ -34,6 +34,15 @@ RSpec.describe Schemas::RedpandaSource do
 
   it_behaves_like 'a schema source'
 
+  it 'passes basic auth credentials to the registry' do
+    authed = described_class.new('http://test-registry', username: 'user', password: 'secret')
+    stub_request(:get, 'http://test-registry/subjects/work-order-schema/versions/1')
+      .with(basic_auth: %w[user secret])
+      .to_return(status: 200, body: answer(1).to_json,
+                 headers: { 'Content-Type' => HTTPClients::SchemaRegistryClient::MEDIA_TYPE })
+    expect(authed.fetch(schema_subject, 1).text).to eq(text)
+  end
+
   it 'returns the schema text from the registry exactly' do
     expect(source.fetch(schema_subject, version).text).to eq(text)
   end
