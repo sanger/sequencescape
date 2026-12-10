@@ -22,7 +22,7 @@ class Api::Messages::EseqFlowcellIo < Api::Base
   # eseq flowcel  MLWH message.
   # Included in SequencingRequest model
   module LaneExtensions
-    def self.included(base)
+    def self.included(base) # rubocop:todo Metrics/MethodLength
       base.class_eval do
         def quant_method_used
           detect_descriptor('Quant method used')
