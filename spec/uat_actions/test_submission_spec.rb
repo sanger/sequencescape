@@ -56,10 +56,17 @@ describe UatActions::TestSubmission do
       expect(uat_action.report['number_of_wells_to_submit']).to be_a Integer
     end
 
-    it 'does not report library type or primer panel when not specified' do
+    # rubocop:disable-next RSpec/ExampleLength
+    it 'does not report optional request fields when not specified' do
       uat_action.perform
       expect(uat_action.report['library_type']).to be_nil
       expect(uat_action.report['primer_panel']).to be_nil
+      expect(uat_action.report['requested_flowcell_type']).to be_nil
+      expect(uat_action.report['percent_phix_requested']).to be_nil
+
+      order = Submission.find(uat_action.report['submission_id']).orders.first
+      expect(order.request_options).not_to have_key(:requested_flowcell_type)
+      expect(order.request_options).not_to have_key(:percent_phix_requested)
     end
 
     context 'with optional plate purpose supplied' do
@@ -103,6 +110,29 @@ describe UatActions::TestSubmission do
         expect(uat_action.report['submission_id']).to be_a Integer
         expect(uat_action.report['library_type']).to eq 'Standard'
         expect(uat_action.report['primer_panel']).to eq 'Primer Panel 1'
+      end
+    end
+
+    context 'with optional flowcell type and PhiX percentage supplied' do
+      let(:flowcell_type) { create(:flowcell_type) }
+      let(:percent_phix_requested) { '10' }
+      let(:parameters) do
+        {
+          submission_template_name: submission_template.name,
+          requested_flowcell_type: flowcell_type.name,
+          percent_phix_requested: percent_phix_requested
+        }
+      end
+
+      # rubocop:disable-next RSpec/ExampleLength
+      it 'reports and adds both values to the order request options' do
+        expect(uat_action.perform).to be true
+        expect(uat_action.report['requested_flowcell_type']).to eq flowcell_type.name
+        expect(uat_action.report['percent_phix_requested']).to eq percent_phix_requested
+
+        order = Submission.find(uat_action.report['submission_id']).orders.first
+        expect(order.request_options[:requested_flowcell_type]).to eq flowcell_type.name
+        expect(order.request_options[:percent_phix_requested]).to eq percent_phix_requested
       end
     end
 
