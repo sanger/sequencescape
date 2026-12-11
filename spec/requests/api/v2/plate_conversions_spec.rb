@@ -120,6 +120,42 @@ describe 'Plate Conversions API', with: :api_v2 do
     let(:target_relationship) { { data: { id: target.id, type: 'plates' } } }
     let(:user_relationship) { { data: { id: user.id, type: 'users' } } }
 
+    context 'with additional parents' do
+      let(:additional_parent) { create(:plate) }
+      let(:additional_parent_uuids) { [additional_parent.uuid] }
+      let(:payload) do
+        {
+          data: {
+            type: resource_type,
+            attributes: {
+              parent_uuid: parent.uuid,
+              additional_parent_uuids: additional_parent_uuids,
+              purpose_uuid: purpose.uuid,
+              target_uuid: target.uuid,
+              user_uuid: user.uuid
+            }
+          }
+        }
+      end
+
+      it 'converts the existing target and links every parent', :aggregate_failures do
+        api_post base_endpoint, payload
+
+        expect(response).to have_http_status(:created)
+        expect(target.reload.purpose).to eq(purpose)
+        expect(target.parents).to contain_exactly(parent, additional_parent)
+      end
+
+      context 'when an additional parent does not exist' do
+        let(:additional_parent_uuids) { [SecureRandom.uuid] }
+
+        it 'rejects the request without converting the target', :aggregate_failures do
+          expect { api_post base_endpoint, payload }.not_to(change { target.reload.purpose })
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+      end
+    end
+
     context 'with a valid payload' do
       shared_examples 'a valid request' do
         before { api_post base_endpoint, payload }

@@ -74,6 +74,11 @@ module Api
         @model.parent = Plate.with_uuid(value).first
       end
 
+      # @!attribute [w] additional_parent_uuids
+      #   Optional UUIDs of additional source plates to link to the converted target.
+      #   @return [Array<String>]
+      attribute :additional_parent_uuids, writeonly: true
+
       # @!attribute [w] purpose_uuid
       #   This is declared for convenience where the {PlatePurpose} is not available to set as a relationship.
       #   Setting this attribute alongside the `purpose` relationship will prefer the relationship value.
