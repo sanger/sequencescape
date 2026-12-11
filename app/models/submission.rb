@@ -62,7 +62,6 @@ class Submission < ApplicationRecord # rubocop:todo Metrics/ClassLength
   before_destroy :prevent_destruction_unless_building?
 
   accepts_nested_attributes_for :orders, update_only: true
-  broadcast_with_warren
 
   # Used in the v1 API
   scope :including_associations_for_json,

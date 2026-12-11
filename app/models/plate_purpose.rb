@@ -16,8 +16,6 @@ class PlatePurpose < Purpose
 
   self.state_changer = StateChanger::StandardPlate
 
-  broadcast_with_warren
-
   scope :compatible_with_purpose,
         ->(purpose) { purpose.nil? ? none : where(target_type: purpose.target_type).order(name: :asc) }
 

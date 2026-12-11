@@ -857,17 +857,6 @@ describe Well do
     end
   end
 
-  context '(DPL-148) on updating well attribute' do
-    let(:well) { create(:well) }
-
-    it 'triggers warehouse update', :warren do
-      expect do
-        # We try a valid update
-        well.well_attribute.update(concentration: 200)
-      end.to change(Warren.handler.messages, :count).from(0)
-    end
-  end
-
   describe '.on_plate_purpose_included' do
     let(:purpose_1) { create(:plate_purpose) }
     let(:purpose_2) { create(:plate_purpose) }

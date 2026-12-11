@@ -113,8 +113,6 @@ class Request < ApplicationRecord # rubocop:todo Metrics/ClassLength
   # On create we perform a full and complete validation.
   validates :request_purpose, presence: true
 
-  broadcast_with_warren
-
   # Scopes
   scope :for_pipeline,
         ->(pipeline) do
