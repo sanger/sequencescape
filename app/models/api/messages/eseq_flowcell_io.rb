@@ -22,7 +22,7 @@ class Api::Messages::EseqFlowcellIo < Api::Base
   # eseq flowcel  MLWH message.
   # Included in SequencingRequest model
   module LaneExtensions
-    def self.included(base)
+    def self.included(base) # rubocop:todo Metrics/MethodLength
       base.class_eval do
         def quant_method_used
           detect_descriptor('Quant method used')
@@ -30,6 +30,10 @@ class Api::Messages::EseqFlowcellIo < Api::Base
 
         def custom_primer_kit_used
           detect_descriptor('Custom primer kit used')
+        end
+
+        def loading_concentration
+          detect_float_descriptor('Final Loading Concentration (pM)', 'pM')
         end
       end
     end
@@ -46,6 +50,7 @@ class Api::Messages::EseqFlowcellIo < Api::Base
     map_attribute_to_json_attribute(:lane_identifier, 'entity_id_lims')
     map_attribute_to_json_attribute(:quant_method_used)
     map_attribute_to_json_attribute(:custom_primer_kit_used)
+    map_attribute_to_json_attribute(:loading_concentration)
 
     with_nested_has_many_association(:lane_samples, as: :samples) do
       with_association(:tag) { map_attribute_to_json_attribute(:oligo, 'tag_sequence') }
