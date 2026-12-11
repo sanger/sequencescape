@@ -24,8 +24,6 @@ class Project < ApplicationRecord
   has_many_events
   has_many_lab_events
 
-  broadcast_with_warren
-
   aasm column: :state, whiny_persistence: true do
     state :pending, initial: true
     state :active
