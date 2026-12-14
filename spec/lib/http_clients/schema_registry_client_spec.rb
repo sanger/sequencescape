@@ -40,6 +40,21 @@ RSpec.describe HTTPClients::SchemaRegistryClient do
     end
   end
 
+  describe 'basic auth' do
+    let(:authed_client) { described_class.new('http://test-registry', username: 'user', password: 'secret') }
+
+    it 'sends the username and password when a username is given' do
+      stub_registry('work-order-schema/versions/3')
+        .with(basic_auth: %w[user secret])
+        .to_return(registry_answer(answer))
+      expect(authed_client.schema_version('work-order-schema', 3)).to eq(answer)
+    end
+
+    it 'sends no authorization header without a username' do
+      expect(client.conn.headers).not_to have_key('Authorization')
+    end
+  end
+
   describe '#schema_version' do
     it 'returns the registry answer for a version' do
       stub_registry('work-order-schema/versions/3')

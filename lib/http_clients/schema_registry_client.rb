@@ -23,9 +23,13 @@ module HTTPClients
     MEDIA_TYPE = 'application/vnd.schemaregistry.v1+json'
 
     # @param url [String] the registry's base URL, without /subjects
-    def initialize(url)
+    # @param username [String, nil] the basic auth username; no auth if blank
+    # @param password [String, nil] the basic auth password
+    def initialize(url, username: nil, password: nil)
       super()
       @url = url
+      @username = username
+      @password = password
     end
 
     # @return [Faraday::Connection] a connection that raises an error for an
@@ -37,6 +41,7 @@ module HTTPClients
         proxy: proxy,
         request: { open_timeout: OPEN_TIMEOUT, timeout: TIMEOUT }
       ) do |f|
+        f.request :authorization, :basic, @username, @password.to_s if @username.present?
         f.response :raise_error
         f.response :json
       end

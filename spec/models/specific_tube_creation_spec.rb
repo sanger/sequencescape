@@ -92,6 +92,7 @@ RSpec.describe SpecificTubeCreation do
 
     describe '#save' do
       include_context 'with common test setup'
+
       let(:expected_barcode_format) { 'fluidx_barcode' }
 
       it_behaves_like 'with common tests'

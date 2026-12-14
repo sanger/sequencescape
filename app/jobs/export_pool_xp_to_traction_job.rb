@@ -21,10 +21,13 @@ ExportPoolXpToTractionJob =
       raise
     end
 
-    def fetch_response(uri_str, limit = 10)
+    def fetch_response(uri_str, limit = 10, credentials: nil)
       raise IOError, 'Too many HTTP redirects' if limit.zero?
 
-      response = Net::HTTP.get_response(URI.parse(uri_str))
+      uri = URI.parse(uri_str)
+      request = Net::HTTP::Get.new(uri)
+      request.basic_auth(*credentials) if credentials
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https') { |http| http.request(request) }
 
       case response
       when Net::HTTPSuccess
@@ -74,11 +77,23 @@ ExportPoolXpToTractionJob =
 
       # Default to fetching the schema from the registry and caching it.
       Rails.logger.debug { "Fetching and caching schema for #{subject} v#{version}" }
-      response = fetch_response("#{configatron.amqp.schemas.registry_url}#{subject}/versions/#{version}")
+      response =
+        fetch_response(
+          "#{configatron.amqp.schemas.registry_url}#{subject}/versions/#{version}",
+          credentials: registry_credentials
+        )
       resp_json = JSON.parse(response.body)
       schema_str = resp_json['schema']
       File.write(cache_file_path, schema_str)
       schema_str
+    end
+
+    # @return [Array<String>, nil] the registry's basic auth username and password, if a username is configured
+    def registry_credentials
+      username = configatron.amqp.schemas.username
+      return if username.blank?
+
+      [username, configatron.amqp.schemas.password.to_s]
     end
 
     def avro_encode_message(message, schema)
