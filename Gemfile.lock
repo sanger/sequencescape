@@ -197,7 +197,7 @@ GEM
       delayed_job (>= 3.0, < 5)
     diff-lcs (1.6.2)
     domain_name (0.6.20240107)
-    drb (2.2.3)
+    drb (2.3.0)
     dry-cli (1.4.1)
     erb (6.0.7)
     erubi (1.13.1)
