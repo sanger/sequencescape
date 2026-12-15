@@ -26,7 +26,7 @@ class UatActions::StudyInformation < UatActions
   private
 
   def study
-    @study = Study.find_by(name: study_name.strip) unless instance_variable_defined?(:@study)
+    @study = Study.find_by(name: study_name.to_s.strip) unless instance_variable_defined?(:@study)
     @study
   end
 end
