@@ -115,6 +115,9 @@ Rails.application.configure do
   # uses it. A local Redpanda listens on port 8081.
   # config.sapio_schema_registry_url =
   #   ENV.fetch('SAPIO_SCHEMA_REGISTRY_URL', 'http://localhost:8081')
+  # Optional basic auth for the registry; used only if the username is set.
+  # config.sapio_schema_registry_username = ENV.fetch('SAPIO_SCHEMA_REGISTRY_USERNAME', nil)
+  # config.sapio_schema_registry_password = ENV.fetch('SAPIO_SCHEMA_REGISTRY_PASSWORD', nil)
 
   # Annotate rendered view with file names.
   config.action_view.annotate_rendered_view_with_filenames = true
