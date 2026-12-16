@@ -37,7 +37,7 @@ class Plate < Labware # rubocop:todo Metrics/ClassLength
 
   belongs_to :plate_purpose, inverse_of: :plates
   belongs_to :purpose, foreign_key: :plate_purpose_id
-  has_many :wells, inverse_of: :plate, foreign_key: :labware_id do # rubocop:todo Metrics/BlockLength
+  has_many :wells, inverse_of: :plate, foreign_key: :labware_id do
     # rubocop:todo Metrics/MethodLength
     def construct! # rubocop:todo Metrics/AbcSize
       transaction do
@@ -58,11 +58,6 @@ class Plate < Labware # rubocop:todo Metrics/ClassLength
             Uuid.import(
               ids.map { |well| { resource_id: well, resource_type: well_type, external_id: Uuid.generate_uuid } }
             )
-
-            # Warren::Message::Short keeps track of the class (Well) and id, and gets sent after
-            # the transaction completes. This avoids us needing to instantiate wells, keeping the memory footprint
-            # down.
-            ids.each { |id| Warren::Message::Short.new(class_name: 'Well', id: id).queue(Warren.handler) }
           end
       end
     end

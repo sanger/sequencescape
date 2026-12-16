@@ -81,8 +81,6 @@ class Aliquot < ApplicationRecord # rubocop:todo Metrics/ClassLength
   before_validation { |aliquot| aliquot.tag_id ||= UNASSIGNED_TAG unless aliquot.tag_id? || tag }
   before_validation { |aliquot| aliquot.tag2_id ||= UNASSIGNED_TAG unless aliquot.tag2_id? || tag2 }
 
-  broadcast_with_warren
-
   scope :include_summary, -> { includes([:sample, { tag: :tag_group }, { tag2: :tag_group }]) }
   scope :in_tag_order,
         -> do

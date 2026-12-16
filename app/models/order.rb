@@ -79,8 +79,6 @@ class Order < ApplicationRecord # rubocop:todo Metrics/ClassLength
   before_destroy :building_submission?
   after_destroy :on_delete_destroy_submission
 
-  broadcast_with_warren
-
   scope :include_for_study_view, -> { includes(:submission) }
   scope :containing_samples, ->(samples) { joins(assets: :samples).where(samples: { id: samples }) }
   scope :for_studies, ->(*args) { where(study_id: args) }

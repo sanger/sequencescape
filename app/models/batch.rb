@@ -61,7 +61,6 @@ class Batch < ApplicationRecord # rubocop:todo Metrics/ClassLength
   has_many_lab_events
 
   accepts_nested_attributes_for :requests
-  broadcast_with_warren
 
   # Validations for batches
   # For custom validators, create a a validator class extending CustomValidatorBase and

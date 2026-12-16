@@ -13,5 +13,4 @@ class ReferenceGenome < ApplicationRecord
               allow_blank: true,
               case_sensitive: false
             }
-  broadcast_with_warren
 end
