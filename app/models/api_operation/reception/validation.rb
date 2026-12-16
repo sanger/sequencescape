@@ -8,7 +8,7 @@
 # labware and its samples.
 class ApiOperation::Reception::Validation
   # The checks, in the order their problems are reported
-  CHECKS = [LabwareCheck, SampleCheck, TagCheck, LibraryCheck,
+  CHECKS = [LabwareCheck, SampleCheck, QcCheck, TagCheck, LibraryCheck,
             SampleFieldCheck].freeze
 
   # @param payload_labware [Array<ApiOperation::Reception::Payload::
