@@ -25,7 +25,7 @@ class Schemas::Provider
   # The source for each value of the sapio_schema_source setting
   SOURCES = {
     'local' => -> { Schemas::LocalSource.new(wip: wip_files?) },
-    'redpanda' => -> { Schemas::RedpandaSource.new(registry_url) }
+    'redpanda' => -> { Schemas::RedpandaSource.new(registry_url, **registry_credentials) }
   }.freeze
 
   # @return [Schemas::Source] where schemas are fetched from
@@ -68,6 +68,14 @@ class Schemas::Provider
     raise MissingSetting, 'sapio_schema_registry_url is not set'
   end
   private_class_method :registry_url
+
+  # @return [Hash] the optional sapio_schema_registry_username and
+  #   sapio_schema_registry_password settings
+  def self.registry_credentials
+    config = Rails.application.config
+    { username: config.try(:sapio_schema_registry_username), password: config.try(:sapio_schema_registry_password) }
+  end
+  private_class_method :registry_credentials
 
   # Whether the local source reads WIP schema files: as for record loaders'
   # WIP files, when the deploy_wip_pipelines setting is on
