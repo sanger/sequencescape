@@ -602,7 +602,7 @@ GEM
       logger
     thor (1.5.0)
     tilt (2.7.0)
-    timecop (0.9.11)
+    timecop (0.9.12)
     timeout (0.6.1)
     traceroute (0.8.1)
       rails (>= 3.0.0)
