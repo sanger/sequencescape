@@ -35,8 +35,6 @@ class BatchRequest < ApplicationRecord
     record.position = (record.batch.batch_requests.filter_map(&:position).max || 0) + 1
   end
 
-  broadcast_with_warren
-
   def move_to_position!(position)
     update!(sorting_requests_within_batch: true, position: position)
   end
