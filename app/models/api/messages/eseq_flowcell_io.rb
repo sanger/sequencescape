@@ -32,7 +32,7 @@ class Api::Messages::EseqFlowcellIo < Api::Base
           detect_descriptor('Custom primer kit used')
         end
 
-        def loading_concentration
+        def final_loading_concentration
           detect_float_descriptor('Final Loading Concentration (pM)', 'pM')
         end
       end
@@ -50,7 +50,7 @@ class Api::Messages::EseqFlowcellIo < Api::Base
     map_attribute_to_json_attribute(:lane_identifier, 'entity_id_lims')
     map_attribute_to_json_attribute(:quant_method_used)
     map_attribute_to_json_attribute(:custom_primer_kit_used)
-    map_attribute_to_json_attribute(:loading_concentration)
+    map_attribute_to_json_attribute(:final_loading_concentration, 'loading_concentration')
 
     with_nested_has_many_association(:lane_samples, as: :samples) do
       with_association(:tag) { map_attribute_to_json_attribute(:oligo, 'tag_sequence') }
