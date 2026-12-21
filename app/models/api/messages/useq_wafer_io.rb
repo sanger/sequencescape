@@ -81,26 +81,30 @@ class Api::Messages::UseqWaferIo < Api::Base
 
   # Included in Aliquot model
   module AliquotExtensions
-    # Finds the Ultima sequencing request associated with this aliquot's receptacle.
-    # The receptacle is either the lane (target of the sequencing request, as in the
-    # warehouse message interface) or the source tube (as in the sample sheet):
-    # - Sample sheet: looks for all aliquots within the multiplexed library, with the
-    #   sequencing request attached via +receptacle.requests_as_source+.
-    # - Warehouse message: looks for aliquots within the lane, with the sequencing
-    #   request attached via +receptacle.requests_as_target+.
+    # Finds the first Ultima sequencing request associated with this aliquot's receptacle.
+    # If there are multiple sequencing requests, the first one found is returned. This is
+    # sufficient because the result is only used to find the UltimaConversionRequest, which
+    # is expected to be unique for a given aliquot.
+    #
+    # The receptacle is either the lane (the target of the sequencing request, as in the
+    # warehouse message) or the source tube (as in the sample sheet):
+    # - Warehouse message: the aliquot is in the lane, and the sequencing request is
+    #   attached via +receptacle.requests_as_target+.
+    # - Sample sheet: the aliquot is in the multiplexed library tube, and the sequencing
+    #   request is attached via +receptacle.requests_as_source+.
     # @return [UltimaSequencingRequest, nil] the first matching request, if any
-    def ultima_sequencing_request
-      @ultima_sequencing_request ||=
+    def first_ultima_sequencing_request
+      @first_ultima_sequencing_request ||=
         (receptacle.requests_as_target.to_a + receptacle.requests_as_source.to_a).grep(UltimaSequencingRequest).first
     end
 
     # @return [Boolean] whether the sequencing request is a UG200 request (otherwise UG100)
     def ultima_ug200?
-      ultima_sequencing_request.is_a?(UltimaUG200SequencingRequest)
+      first_ultima_sequencing_request.is_a?(UltimaUG200SequencingRequest)
     end
 
     def ultima_application
-      return if ultima_sequencing_request.nil?
+      return if first_ultima_sequencing_request.nil?
 
       @ultima_application ||= nearest_ultima_conversion_request&.ultima_application
     end
@@ -185,7 +189,7 @@ class Api::Messages::UseqWaferIo < Api::Base
       #
       # Searching level by level means the nearest conversion request takes precedence.
       # Returns nil if there is no sequencing request or no conversion request upstream.
-      return unless (mx_receptacle = ultima_sequencing_request&.asset)
+      return unless (mx_receptacle = first_ultima_sequencing_request&.asset)
 
       visited = Set[mx_receptacle.id]
       frontier = [mx_receptacle]
