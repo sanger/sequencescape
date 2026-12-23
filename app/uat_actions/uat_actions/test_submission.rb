@@ -69,6 +69,28 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
              options: {
                include_blank: 'Primer panel selection...'
              }
+  form_field :requested_flowcell_type,
+             :select,
+             label: 'Requested Flowcell Type',
+             help:
+               'Select the requested flowcell type for the submission. ' \
+               'Leave blank if not applicable for your submission template choice. ' \
+               'Currently only used in Aviti sequencing submissions.',
+             select_options: -> { FlowcellType.alphabetical.pluck(:name) },
+             options: {
+               include_blank: 'Flowcell type selection...'
+             }
+  form_field :percent_phix_requested,
+             :number_field,
+             label: 'Percent PhiX Requested',
+             help:
+               'Enter the percentage of PhiX requested for the submission. ' \
+               'Leave blank if not applicable for your submission template choice. ' \
+               'Currently only used in Aviti sequencing submissions.',
+             options: {
+               minimum: 0,
+               maximum: 100
+             }
   form_field :ultima_application_name,
              :select,
              label: 'Ultima Application',
@@ -151,12 +173,16 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
   validates :number_of_lanes,
             numericality: { greater_than: 0, only_integer: true,
                             allow_blank: true }
+  validates :percent_phix_requested,
+            numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100, only_integer: true,
+                            allow_blank: true }
 
   validate :validate_submission_template_exists
   validate :validate_plate_exists
   validate :validate_plate_purpose_exists
   validate :validate_library_type_exists
   validate :validate_primer_panel_exists
+  validate :validate_requested_flowcell_type_exists
   validate :validate_ultima_application_exists
   validate :validate_study_exists
   validate :validate_project_exists
@@ -184,8 +210,8 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
   # A partial submission is possible if the number_of_wells_to_submit form field has been set.
   #
   # @return [Boolean] Returns true if the action was successful, false otherwise
-  # rubocop:todo Metrics/MethodLength
-  def perform # rubocop:todo Metrics/AbcSize
+  # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength, Metrics/CyclomaticComplexity, PerceivedComplexity
+  def perform
     order =
       submission_template.create_order!(
         study: study,
@@ -206,6 +232,8 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
     report['primer_panel'] = order.request_options[:primer_panel_name] if order.request_options[
       :primer_panel_name
     ].present?
+    report['requested_flowcell_type'] = requested_flowcell_type if requested_flowcell_type.present?
+    report['percent_phix_requested'] = percent_phix_requested if percent_phix_requested.present?
     report['ultima_application'] = ultima_application_name if ultima_application_name.present?
     report['study_name'] = order.study.name
     report['project_name'] = order.project.name
@@ -218,8 +246,6 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
     order.submission.built!
     true
   end
-
-  # rubocop:enable Metrics/MethodLength
 
   private
 
@@ -286,6 +312,19 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
 
     message = format(ERROR_PRIMER_PANEL_DOES_NOT_EXIST, primer_panel_name)
     errors.add(:primer_panel_name, message)
+  end
+
+  # Validates that the requested flowcell type exists for the specified requested flowcell type.
+  # It is skipped if no requested flowcell type is provided because it is not
+  # applicable for the current submission template.
+  #
+  # return [void]
+  def validate_requested_flowcell_type_exists
+    return if requested_flowcell_type.blank? # not applicable for the template
+    return if FlowcellType.exists?(name: requested_flowcell_type)
+
+    message = format(ERROR_REQUESTED_FLOWCELL_TYPE_DOES_NOT_EXIST, requested_flowcell_type)
+    errors.add(:requested_flowcell_type, message)
   end
 
   # Validates that the Ultima application exists for the specified Ultima
@@ -448,10 +487,13 @@ class UatActions::TestSubmission < UatActions # rubocop:todo Metrics/ClassLength
     number_of_lanes.present? ? number_of_lanes.to_i : 1
   end
 
+  # rubocop:disable-next Metrics/AbcSize
   def custom_request_options
     options = {}
     options[:library_type] = library_type_name if library_type_name.present?
     options[:primer_panel_name] = primer_panel_name if primer_panel_name.present?
+    options[:requested_flowcell_type] = requested_flowcell_type if requested_flowcell_type.present?
+    options[:percent_phix_requested] = percent_phix_requested if percent_phix_requested.present?
     options[:ultima_application_name] = ultima_application_name if ultima_application_name.present?
     options
   end
