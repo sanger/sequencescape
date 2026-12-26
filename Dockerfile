@@ -1,5 +1,5 @@
 ARG CHIPSET=default
-ARG RUBY_VERSION=3.4.4
+ARG RUBY_VERSION=4.1.0
 ARG APPLE_PLATFORM=linux/amd64
 
 # Use the correct base image depending on the architecture
